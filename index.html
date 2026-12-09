@@ -1335,7 +1335,7 @@ function setField(k,val){const e=cur();if(!e)return;if(String(e[k]??'')===String
   document.querySelectorAll('.in.miss').forEach(x=>{if(x.value.trim())x.classList.remove('miss')})}
 
 /* ======================= events ======================= */
-document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(!t||t.disabled)return;if(t.tagName==='FORM')return;
+document.addEventListener('click',ev=>{const lk=ev.target.closest('a[href]');if(lk&&!lk.dataset.a)return;const t=ev.target.closest('[data-a]');if(!t||t.disabled)return;if(t.tagName==='FORM')return;
   const a=A[t.dataset.a];if(a){ev.preventDefault();a(t.dataset.v,t,ev)}});
 document.addEventListener('change',ev=>{const t=ev.target,c=t.dataset.ch;if(!c)return;
   if(c==='user')return A.asuser(t.value);
