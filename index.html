@@ -912,7 +912,7 @@ const NAV=[['dashboard','Pulpit','home','Pulpit'],['calendar','Kalendarz','cal',
 function badge(k){if(k==='tasks')return myTasks().filter(x=>!x.t.done).length;if(k==='approvals')return S.events.filter(e=>e.status===1&&!e.cancelled).length;if(k==='settings')return isAdmin(S.user)?pendingUsers().length:0;return 0}
 function topbar(){const u=USERS[S.user];
   return `<header class="top">
-  <div class="brand"><span class="bmpl-lockup"><img class="brand-logo-h" src="bm-logo-poziome.png" alt="Bhakti Marga — Just Love"><span class="bm-pl">Polska</span></span><div class="brand-name"><span>Kalendarz</span></div></div>
+  <div class="brand"><span class="bmpl-lockup"><img class="brand-logo-h" src="bm-logo-poziome.png" alt="Bhakti Marga — Just Love"><span class="bm-pl">Polska</span><span class="bm-pl brand-name">Kalendarz</span></span></div>
   <div class="mode" role="tablist"><button class="${S.mode==='internal'?'on':''}" data-a="mode" data-v="internal">${ic('lock',13,2)}<span class="mode-l">Wewnętrzny</span></button><button class="${S.mode==='public'?'on':''}" data-a="mode" data-v="public">${ic('globe',13,2)}<span class="mode-l">Publiczny</span></button></div>
   <div class="top-right">${S.mode==='internal'?`
    <span class="user" data-a="me" title="Moje dane" style="cursor:pointer">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span></span><button class="btn btn-ghost sm" data-a="logout" title="Wyloguj">${ic('arrowR',15)}<span class="join-l">Wyloguj</span></button>
