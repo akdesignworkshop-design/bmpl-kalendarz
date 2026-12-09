@@ -183,7 +183,11 @@ button.kpi:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
 .ev{display:block;width:100%;text-align:left;font-size:11.5px;font-weight:650;padding:3px 7px;border-radius:6px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:filter .12s}
 .ev:hover{filter:brightness(.96)}
 .ev.cx{text-decoration:line-through;opacity:.75}
-.ev.xev{background:transparent;color:#8A8F98;font-weight:500;font-size:10.5px;border:1px dashed #D5D7DB;padding:2px 6px;text-decoration:none}
+.ev.span{position:relative;z-index:1}
+.ev.ev-sp{visibility:hidden;pointer-events:none}.ev.ev-sp:before{content:'\00a0'}
+.ev.cl{border-top-left-radius:0;border-bottom-left-radius:0;border-left-color:transparent}
+.ev.cr{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:transparent}
+.ev.xev{background:#FCFBF8;color:#8A8F98;font-weight:500;font-size:10.5px;border:1px dashed #D5D7DB;padding:2px 6px;text-decoration:none}
 .ev.xev:hover{color:#4B5058;border-color:var(--xc)}
 .dots i.xdot{opacity:.7}
 .xlist{margin-top:10px;border-top:1px dashed #E5DCCB;padding-top:6px}
@@ -899,8 +903,18 @@ function taskRow(t,e,o={}){
    </div></div>${dec?decisionCtl(t,e,can):''}</div>`}
 function miniTask(t,e){const can=canTick(t,e)&&t.kind!=='decision';
   return `<div class="mt ${t.done?'done':''}"><button class="chk ${t.done?'on':''} ${can?'':'lock'}" data-a="tick" data-v="${t.id}" title="${can?'Oznacz':'Tylko '+esc(USERS[t.owner].name)}">${t.done?ic('check',11,3):''}</button><div><span>${esc(t.title)}</span><small>${esc(e.name)} · ${first(t.owner)}</small></div></div>`}
-function evPill(e,pub){if(e.x)return `<a class="ev xev" href="${esc(e.url)}" target="_blank" rel="noopener" title="bhaktimarga.org · ${esc(e.name)}" style="--xc:${e.color}">${esc(e.name)}</a>`;const c=pub?TYPEC[e.type]:st(e).c,b=pub?TYPEB[e.type]:st(e).b;
-  return `<button class="ev ${e.cancelled?'cx':''}" style="background:${b};color:${c}" data-a="${pub?'popen':'open'}" data-v="${e.id}" title="${esc(e.name)}">${esc(e.name)}</button>`}
+function evPill(e,pub,sp){const n=sp?sp.n:1,cls=sp?`span ${sp.l?'cl':''} ${sp.r?'cr':''}`:'',w=n>1||(sp&&(sp.l||sp.r))?`width:calc(${n}*100% + ${(n-1)*13+(sp.l?7:0)+(sp.r?6:0)}px);${sp.l?'margin-left:-7px;':''}`:'';
+  if(e.x)return `<a class="ev xev ${cls}" href="${esc(e.url)}" target="_blank" rel="noopener" title="bhaktimarga.org · ${esc(e.name)}" style="--xc:${e.color};${w}">${esc(e.name)}</a>`;const c=pub?TYPEC[e.type]:st(e).c,b=pub?TYPEB[e.type]:st(e).b;
+  return `<button class="ev ${e.cancelled?'cx':''} ${cls}" style="background:${b};color:${c};${w}" data-a="${pub?'popen':'open'}" data-v="${e.id}" title="${esc(e.name)}">${esc(e.name)}</button>`}
+/* układ wydarzeń wielodniowych w tygodniu: każde dostaje stały wiersz (tor), pasek ciągnie się przez kolejne dni */
+function weekLanes(days,list){const d0=days[0],d6=days[6],evs=list.filter(e=>e.start<=d6&&(e.end||e.start)>=d0);
+  const len=e=>((e.end||e.start)>e.start?1:0);
+  evs.sort((a,b)=>(a.x?1:0)-(b.x?1:0)||a.start.localeCompare(b.start)||((b.end||b.start).localeCompare(a.end||a.start)));
+  const lanes=[];const out=[];
+  for(const e of evs){const s=Math.max(0,days.indexOf(e.start<d0?d0:e.start)),en=(e.end||e.start)>d6?6:days.indexOf(e.end||e.start);if(s<0||en<0)continue;
+    let l=0;while(lanes[l]&&lanes[l].slice(s,en+1).some(Boolean))l++;lanes[l]=lanes[l]||Array(7).fill(null);for(let i=s;i<=en;i++)lanes[l][i]=e;
+    out.push({e,l,s,en,cl:e.start<d0,cr:(e.end||e.start)>d6})}
+  return{lanes,segs:out}}
 
 /* ======================= top & shell ======================= */
 const NAV=[['dashboard','Pulpit','home','Pulpit'],['calendar','Kalendarz','cal','Kalendarz'],['events','Wydarzenia','board','Wydarzenia'],['tasks','Moje zadania','tasks','Zadania'],['approvals','Do zatwierdzenia','stamp','Zatwierdź'],['reports','Raporty','chart','Raporty'],['settings','Ustawienia','gear','Ustawienia']];
@@ -969,8 +983,16 @@ function vCal(){const list=filtered();
 function monthGrid(c,list,pub){
   const y=c.getFullYear(),m=c.getMonth(),f=new Date(y,m,1),off=(f.getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),n=Math.ceil((off+dim)/7)*7,g0=addD(f,-off);
   let h=`<div class="cal"><div class="cal-head">${DW.map(x=>`<div>${x}</div>`).join('')}</div><div class="cal-grid">`;
-  for(let i=0;i<n;i++){const t=addD(g0,i),evs=eventsOn(t,list);
-    evs.sort((a,b)=>(a.x?1:0)-(b.x?1:0));h+=`<div class="cell ${t.getMonth()!==m?'out':''} ${same(t,TODAY)?'today':''} ${same(t,S.selDay)?'sel':''}" data-a="selday" data-v="${iso(t)}"><span class="d">${t.getDate()}</span>${evs.slice(0,3).map(e=>evPill(e,pub)).join('')}${evs.length>3?`<span class="more">+${evs.length-3}</span>`:''}<div class="dots">${evs.slice(0,4).map(e=>`<i class="${e.x?'xdot':''}" style="background:${e.x?'#C9CCD2':pub?TYPEC[e.type]:st(e).c}"></i>`).join('')}</div></div>`}
+  const VIS=3;let wk=null;
+  for(let i=0;i<n;i++){const t=addD(g0,i),evs=eventsOn(t,list),col=i%7;
+    if(col===0){const days=[...Array(7)].map((_,j)=>iso(addD(g0,i+j)));wk=weekLanes(days,list)}
+    evs.sort((a,b)=>(a.x?1:0)-(b.x?1:0));
+    let bars='',hidden=0,used=0;for(let l=0;l<wk.lanes.length;l++)if(wk.lanes[l][col])used=l+1;
+    for(let l=0;l<Math.min(used,VIS);l++){const e=wk.lanes[l][col];if(!e){bars+='<span class="ev ev-sp"></span>';continue}
+      const g=wk.segs.find(x=>x.e===e&&x.l===l);
+      if(g.s===col)bars+=evPill(e,pub,{n:g.en-g.s+1,l:g.cl,r:g.cr});else bars+='<span class="ev ev-sp"></span>'}
+    for(let l=VIS;l<wk.lanes.length;l++)if(wk.lanes[l][col])hidden++;
+    h+=`<div class="cell ${t.getMonth()!==m?'out':''} ${same(t,TODAY)?'today':''} ${same(t,S.selDay)?'sel':''}" data-a="selday" data-v="${iso(t)}"><span class="d">${t.getDate()}</span>${bars}${hidden?`<span class="more">+${hidden}</span>`:''}<div class="dots">${evs.slice(0,4).map(e=>`<i class="${e.x?'xdot':''}" style="background:${e.x?'#C9CCD2':pub?TYPEC[e.type]:st(e).c}"></i>`).join('')}</div></div>`}
   h+='</div></div>';
   const sd=S.selDay,de=eventsOn(sd,list).sort((a,b)=>(a.x?1:0)-(b.x?1:0));
   h+=`<div class="daylist"><div class="stitle">${DWL[sd.getDay()]}, ${sd.getDate()} ${MG[sd.getMonth()]}</div>${de.length?de.map(e=>e.x?xrow(e):pub?pcard(e):tile(e)).join(''):'<div class="empty">Brak wydarzeń tego dnia</div>'}</div>`;
@@ -1475,10 +1497,11 @@ function mapIntl(r){const st=String(r.start||'').slice(0,10),en=String(r.end||r.
   const cat=(r.category||[]).map(c=>String(c).replace(/"/g,'').trim()),url=String(r.url||''),t=String(r.title||'').trim();
   const on=/onlineevents\./.test(url)||/^(ONLINE|ZOOM)\b/i.test(t);
   return{x:true,id:'x:'+url,name:t,start:st,end:en<st?st:en,form:on?'online':'stacjonarna',city:on?'Online':cat.includes('SPN')?'Springen (SPN)':'',url:/^https:\/\//.test(url)?url:'',color:/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:'#8A8F98'}}
-async function loadIntl(){try{const c=JSON.parse(localStorage.getItem('bmpl-intl')||'null');if(c&&Date.now()-c.at<3600e3){XEV=c.d;return}}catch(_){}
+function mergeRuns(a){const o=[];for(const e of a){const p=o.find(q=>q.name===e.name&&q.form===e.form&&iso(addD(d(q.end),1))>=e.start&&q.end<=e.end);if(p){p.end=e.end>p.end?e.end:p.end}else o.push(Object.assign({},e))}return o}
+async function loadIntl(){try{const c=JSON.parse(localStorage.getItem('bmpl-intl2')||'null');if(c&&Date.now()-c.at<3600e3){XEV=c.d;return}}catch(_){}
   try{const r=await fetch(INTL_URL);if(!r.ok)return;const j=await r.json();const lim=iso(addD(TODAY,-62));
-    XEV=(Array.isArray(j)?j:[]).map(mapIntl).filter(e=>e&&e.end>=lim).sort(byStart);
-    try{localStorage.setItem('bmpl-intl',JSON.stringify({at:Date.now(),d:XEV}))}catch(_){}
+    XEV=mergeRuns((Array.isArray(j)?j:[]).map(mapIntl).filter(e=>e&&e.end>=lim).sort(byStart));
+    try{localStorage.setItem('bmpl-intl2',JSON.stringify({at:Date.now(),d:XEV}))}catch(_){}
     if(!$('#app').hidden)renderApp()}catch(e){console.warn('Kalendarz bhaktimarga.org niedostępny',e)}}
 function intlList(pub){if(!S.intl)return[];if(!pub)return XEV;const p=S.pub;
   if(p.type==='Krajowe'||p.type==='Lokalne')return[];if(p.city!=='all'&&p.city!=='online')return[];
