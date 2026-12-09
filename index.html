@@ -183,6 +183,19 @@ button.kpi:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
 .ev{display:block;width:100%;text-align:left;font-size:11.5px;font-weight:650;padding:3px 7px;border-radius:6px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:filter .12s}
 .ev:hover{filter:brightness(.96)}
 .ev.cx{text-decoration:line-through;opacity:.75}
+.ev.xev{background:transparent;color:#8A8F98;font-weight:500;font-size:10.5px;border:1px dashed #D5D7DB;padding:2px 6px;text-decoration:none}
+.ev.xev:hover{color:#4B5058;border-color:var(--xc)}
+.dots i.xdot{opacity:.7}
+.xlist{margin-top:10px;border-top:1px dashed #E5DCCB;padding-top:6px}
+.xhead{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A89D8A;margin:2px 0 4px}
+.xrow{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 8px;border-radius:9px;color:#7A7468;text-decoration:none;font-size:12.5px;border-left:2px solid var(--xc,#ccc)}
+.xrow:hover{background:#F4EFE6;color:#3C3830}
+.xd{font-weight:650;font-size:11.5px;white-space:nowrap}
+.xt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:lowercase}.xt::first-letter{text-transform:uppercase}
+.xm{display:flex;align-items:center;gap:4px;font-size:11px;color:#A89D8A;white-space:nowrap}
+.daylist .xrow{margin-top:4px}
+.chip.xchip{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:620px){.xrow{grid-template-columns:62px minmax(0,1fr)}.xm{display:none}}
 .more{font-size:11px;color:var(--muted);font-weight:600;padding-left:6px}
 .dots{display:none}
 .daylist{display:none}
@@ -494,6 +507,8 @@ fieldset.fs{border:0;min-width:0}
   .user{padding:2px}
   .btn-dark .new-plus{margin:0}
   .top-right .btn-dark{width:38px;padding:0}
+  .top-right .btn-dark[data-a="login"]{width:auto;padding:7px 12px}
+  .pub-bar .xchip{flex:none}
   .shell{grid-template-columns:1fr}
   .side{display:none}
   .main{padding:18px 14px 110px}
@@ -815,7 +830,7 @@ const S={
   events:[],reg:saved.reg,
   users:{},settings:{regOpen:true,pm:null},
   openId:null,ptab:'stages',stageOpen:{},
-  pub:{view:'list',form:'all',type:'all',city:'all',openId:null,focusReg:false},
+  pub:{view:'list',form:'all',type:'all',city:'all',openId:null,focusReg:false},intl:true,
   shownKey:null
 };
 const GONE={name:'Osoba usunięta',role:'',c:'#9A9EA6',access:'viewer',admin:false,status:'gone',email:'',city:''};
@@ -882,7 +897,7 @@ function taskRow(t,e,o={}){
    </div></div>${dec?decisionCtl(t,e,can):''}</div>`}
 function miniTask(t,e){const can=canTick(t,e)&&t.kind!=='decision';
   return `<div class="mt ${t.done?'done':''}"><button class="chk ${t.done?'on':''} ${can?'':'lock'}" data-a="tick" data-v="${t.id}" title="${can?'Oznacz':'Tylko '+esc(USERS[t.owner].name)}">${t.done?ic('check',11,3):''}</button><div><span>${esc(t.title)}</span><small>${esc(e.name)} · ${first(t.owner)}</small></div></div>`}
-function evPill(e,pub){const c=pub?TYPEC[e.type]:st(e).c,b=pub?TYPEB[e.type]:st(e).b;
+function evPill(e,pub){if(e.x)return `<a class="ev xev" href="${esc(e.url)}" target="_blank" rel="noopener" title="bhaktimarga.org · ${esc(e.name)}" style="--xc:${e.color}">${esc(e.name)}</a>`;const c=pub?TYPEC[e.type]:st(e).c,b=pub?TYPEB[e.type]:st(e).b;
   return `<button class="ev ${e.cancelled?'cx':''}" style="background:${b};color:${c}" data-a="${pub?'popen':'open'}" data-v="${e.id}" title="${esc(e.name)}">${esc(e.name)}</button>`}
 
 /* ======================= top & shell ======================= */
@@ -944,19 +959,19 @@ function calTitle(){const c=S.cursor;
   if(S.calView==='week'){const m=monday(c),s=addD(m,6);return m.getMonth()===s.getMonth()?`${m.getDate()}–${s.getDate()} ${MS[s.getMonth()]} ${s.getFullYear()}`:`${fShort(m)} – ${fShort(s)} ${s.getFullYear()}`}
   return `${MF[c.getMonth()]} ${c.getFullYear()}`}
 function vCal(){const list=filtered();
-  const body={year:yearView,quarter:quarterView,month:()=>monthGrid(S.cursor,list,false),week:weekView}[S.calView](list);
+  const body={year:yearView,quarter:quarterView,month:()=>monthGrid(S.cursor,list.concat(intlList(false)),false),week:weekView}[S.calView](list);
   return `<div class="vh"><div><h1>Kalendarz</h1><p>Planowanie roczne, kwartalne, miesięczne i tygodniowe</p></div></div>
   <div class="toolbar"><div class="seg">${[['year','Rok'],['quarter','Kwartał'],['month','Miesiąc'],['week','Tydzień']].map(([k,l])=>`<button class="${S.calView===k?'on':''}" data-a="calv" data-v="${k}">${l}</button>`).join('')}</div>
-  <div class="calnav"><button class="iconbtn" data-a="calnav" data-v="-1" aria-label="Poprzedni">${ic('chevL')}</button><button class="iconbtn" data-a="calnav" data-v="1" aria-label="Następny">${ic('chevR')}</button><button class="btn btn-ghost sm" data-a="caltoday">Dziś</button><h2 class="caltitle">${calTitle()}</h2></div></div>
+  <div class="calnav"><button class="iconbtn" data-a="calnav" data-v="-1" aria-label="Poprzedni">${ic('chevL')}</button><button class="iconbtn" data-a="calnav" data-v="1" aria-label="Następny">${ic('chevR')}</button><button class="btn btn-ghost sm" data-a="caltoday">Dziś</button><h2 class="caltitle">${calTitle()}</h2></div>${S.calView==='month'?intlToggle():''}</div>
   ${filterBar()}${body}`}
 function monthGrid(c,list,pub){
   const y=c.getFullYear(),m=c.getMonth(),f=new Date(y,m,1),off=(f.getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),n=Math.ceil((off+dim)/7)*7,g0=addD(f,-off);
   let h=`<div class="cal"><div class="cal-head">${DW.map(x=>`<div>${x}</div>`).join('')}</div><div class="cal-grid">`;
   for(let i=0;i<n;i++){const t=addD(g0,i),evs=eventsOn(t,list);
-    h+=`<div class="cell ${t.getMonth()!==m?'out':''} ${same(t,TODAY)?'today':''} ${same(t,S.selDay)?'sel':''}" data-a="selday" data-v="${iso(t)}"><span class="d">${t.getDate()}</span>${evs.slice(0,3).map(e=>evPill(e,pub)).join('')}${evs.length>3?`<span class="more">+${evs.length-3}</span>`:''}<div class="dots">${evs.slice(0,4).map(e=>`<i style="background:${pub?TYPEC[e.type]:st(e).c}"></i>`).join('')}</div></div>`}
+    evs.sort((a,b)=>(a.x?1:0)-(b.x?1:0));h+=`<div class="cell ${t.getMonth()!==m?'out':''} ${same(t,TODAY)?'today':''} ${same(t,S.selDay)?'sel':''}" data-a="selday" data-v="${iso(t)}"><span class="d">${t.getDate()}</span>${evs.slice(0,3).map(e=>evPill(e,pub)).join('')}${evs.length>3?`<span class="more">+${evs.length-3}</span>`:''}<div class="dots">${evs.slice(0,4).map(e=>`<i class="${e.x?'xdot':''}" style="background:${e.x?'#C9CCD2':pub?TYPEC[e.type]:st(e).c}"></i>`).join('')}</div></div>`}
   h+='</div></div>';
-  const sd=S.selDay,de=eventsOn(sd,list);
-  h+=`<div class="daylist"><div class="stitle">${DWL[sd.getDay()]}, ${sd.getDate()} ${MG[sd.getMonth()]}</div>${de.length?de.map(e=>pub?pcard(e):tile(e)).join(''):'<div class="empty">Brak wydarzeń tego dnia</div>'}</div>`;
+  const sd=S.selDay,de=eventsOn(sd,list).sort((a,b)=>(a.x?1:0)-(b.x?1:0));
+  h+=`<div class="daylist"><div class="stitle">${DWL[sd.getDay()]}, ${sd.getDate()} ${MG[sd.getMonth()]}</div>${de.length?de.map(e=>e.x?xrow(e):pub?pcard(e):tile(e)).join(''):'<div class="empty">Brak wydarzeń tego dnia</div>'}</div>`;
   return h}
 function weekView(list){const m=monday(S.cursor);let h='<div class="week">';
   for(let i=0;i<7;i++){const t=addD(m,i),evs=eventsOn(t,list);
@@ -1168,14 +1183,15 @@ function pcard(e){const a=d(e.start);
   <div class="pc-cta">${pcta(e)}</div></article>`}
 function publicPage(){const p=S.pub,list=pubList();const cities=[...new Set(S.events.filter(e=>isPublic(e)&&e.form!=='online').map(e=>e.city))].sort();
   let body;
-  if(p.view==='list'){const up=list.filter(e=>endD(e)>=TODAY).sort(byStart);const g={};up.forEach(e=>{const a=d(e.start),k=a.getFullYear()*12+a.getMonth();(g[k]=g[k]||[]).push(e)});
-    body=Object.keys(g).length?Object.entries(g).map(([k,es])=>`<h2 class="mhead">${MF[k%12]} <small>${Math.floor(k/12)}</small></h2><div class="plist">${es.map(pcard).join('')}</div>`).join(''):`<div class="empty" style="margin-top:20px">Brak wydarzeń dla wybranych filtrów. <button class="link" data-a="pclear">Pokaż wszystkie</button></div>`}
-  else body=`<div class="toolbar" style="margin-bottom:12px"><div class="calnav" style="margin:0"><button class="iconbtn" data-a="pnav" data-v="-1">${ic('chevL')}</button><button class="iconbtn" data-a="pnav" data-v="1">${ic('chevR')}</button><h2 class="mhead" style="margin:0 0 0 10px">${MF[S.cursor.getMonth()]} <small>${S.cursor.getFullYear()}</small></h2></div></div>${monthGrid(S.cursor,list,true)}`;
+  if(p.view==='list'){const up=list.filter(e=>endD(e)>=TODAY).sort(byStart),xs=intlList(true).filter(e=>endD(e)>=TODAY);const g={},gk=e=>{const a=d(e.start);return a.getFullYear()*12+a.getMonth()};
+    up.forEach(e=>{const k=gk(e);(g[k]=g[k]||{pl:[],x:[]}).pl.push(e)});xs.forEach(e=>{const k=gk(e);(g[k]=g[k]||{pl:[],x:[]}).x.push(e)});
+    body=Object.keys(g).length?Object.keys(g).sort((a,b)=>a-b).map(k=>{const o=g[k];return `<h2 class="mhead">${MF[k%12]} <small>${Math.floor(k/12)}</small></h2>${o.pl.length?`<div class="plist">${o.pl.map(pcard).join('')}</div>`:''}${o.x.length?`<div class="xlist"><div class="xhead">${ic('globe',13,2)}Międzynarodowe · bhaktimarga.org</div>${o.x.map(xrow).join('')}</div>`:''}`}).join(''):`<div class="empty" style="margin-top:20px">Brak wydarzeń dla wybranych filtrów. <button class="link" data-a="pclear">Pokaż wszystkie</button></div>`}
+  else body=`<div class="toolbar" style="margin-bottom:12px"><div class="calnav" style="margin:0"><button class="iconbtn" data-a="pnav" data-v="-1">${ic('chevL')}</button><button class="iconbtn" data-a="pnav" data-v="1">${ic('chevR')}</button><h2 class="mhead" style="margin:0 0 0 10px">${MF[S.cursor.getMonth()]} <small>${S.cursor.getFullYear()}</small></h2></div></div>${monthGrid(S.cursor,list.concat(intlList(true)),true)}`;
   return `<div class="pub"><section class="pub-hero"><div class="hero-mark"><img class="hero-logo" src="bm-logo-pionowe.png" alt="Bhakti Marga — Just Love"><div class="hero-pl"><span>Polska</span></div></div><h1 class="pub-h">Wydarzenia, <em>na które</em><br>serdecznie zapraszamy</h1><p class="pub-lead">Spotkania, warsztaty, odosobnienia i wyjazdy — w całej Polsce i online.</p></section>
   <div class="pub-bar"><div class="seg"><button class="${p.view==='list'?'on':''}" data-a="pview" data-v="list">${ic('list',14)} Lista</button><button class="${p.view==='month'?'on':''}" data-a="pview" data-v="month">Miesiąc</button></div>
    <div class="chips">${[['all','Każda forma'],['stacjonarna','Stacjonarnie'],['online','Online'],['hybrydowa','Hybrydowo']].map(([k,l])=>`<button class="chip ${p.form===k?'on':''}" data-a="pform" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="chips">${[['all','Wszystkie'],['Krajowe','Krajowe'],['Lokalne','Lokalne'],['SPN','Springen']].map(([k,l])=>`<button class="chip ${p.type===k?'on':''}" data-a="ptype" data-v="${k}">${l}</button>`).join('')}</div>
-   <select class="sel" data-ch="pcity" aria-label="Miejscowość"><option value="all">Wszystkie miejsca</option>${cities.map(c=>`<option ${p.city===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="online" ${p.city==='online'?'selected':''}>Online</option></select></div>
+   <select class="sel" data-ch="pcity" aria-label="Miejscowość"><option value="all">Wszystkie miejsca</option>${cities.map(c=>`<option ${p.city===c?'selected':''}>${esc(c)}</option>`).join('')}<option value="online" ${p.city==='online'?'selected':''}>Online</option></select>${intlToggle()}</div>
   ${body}<footer class="pub-foot">${ic('refresh',13)}Kalendarz aktualizuje się automatycznie</footer></div>`}
 function pubSheet(e,anim){const a=d(e.start);
   const reg=e.cancelled?'':S.reg[e.id]?`<div class="regbox"><div class="regok"><span class="ci">${ic('check',20,2.6)}</span><div><h4>Zapis przyjęty</h4><p style="margin:0">Do zobaczenia! Szczegóły organizacyjne prześlemy przed wydarzeniem.</p></div></div><p style="margin:12px 0 0;font-size:11.5px">Wersja demonstracyjna — dane nie są nigdzie wysyłane.</p></div>`
@@ -1285,6 +1301,7 @@ const A={
  pclear:()=>{S.pub.form='all';S.pub.type='all';S.pub.city='all';renderApp()},
  pnav:v=>{const c=new Date(S.cursor);c.setMonth(c.getMonth()+(+v),1);S.cursor=c;renderApp()},
  popen:v=>{S.pub.openId=v;renderPanel()},
+ intl:()=>{S.intl=!S.intl;renderApp()},
  preg:v=>{S.pub.openId=v;S.pub.focusReg=true;renderPanel()},
  pclose:()=>{S.pub.openId=null;renderPanel()}
 };
@@ -1449,7 +1466,25 @@ function showGate(){gateBox('Wejście do kalendarza',`<p>Wersja testowa. Wpisz h
   $('#gateform').onsubmit=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();
     if(await hashPw($('#gpw').value)!==TEST_GATE){$('#gerr').textContent='Nieprawidłowe hasło';$('#gpw').select();return}
     try{sessionStorage.setItem('bmpl-gate','1')}catch(_){}$('#gate').hidden=true;$('#gate').innerHTML='';boot()}}
-async function boot(){
+/* ===== wydarzenia międzynarodowe z kalendarza bhaktimarga.org (pobierane na żywo, tylko do odczytu) ===== */
+const INTL_URL='https://bhaktimarga.org/up/bmdatahub/shopify/eventfeedql.php';
+let XEV=[];
+function mapIntl(r){const st=String(r.start||'').slice(0,10),en=String(r.end||r.start||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(st))return null;
+  const cat=(r.category||[]).map(c=>String(c).replace(/"/g,'').trim()),url=String(r.url||''),t=String(r.title||'').trim();
+  const on=/onlineevents\./.test(url)||/^(ONLINE|ZOOM)\b/i.test(t);
+  return{x:true,id:'x:'+url,name:t,start:st,end:en<st?st:en,form:on?'online':'stacjonarna',city:on?'Online':cat.includes('SPN')?'Springen (SPN)':'',url:/^https:\/\//.test(url)?url:'',color:/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:'#8A8F98'}}
+async function loadIntl(){try{const c=JSON.parse(localStorage.getItem('bmpl-intl')||'null');if(c&&Date.now()-c.at<3600e3){XEV=c.d;return}}catch(_){}
+  try{const r=await fetch(INTL_URL);if(!r.ok)return;const j=await r.json();const lim=iso(addD(TODAY,-62));
+    XEV=(Array.isArray(j)?j:[]).map(mapIntl).filter(e=>e&&e.end>=lim).sort(byStart);
+    try{localStorage.setItem('bmpl-intl',JSON.stringify({at:Date.now(),d:XEV}))}catch(_){}
+    if(!$('#app').hidden)renderApp()}catch(e){console.warn('Kalendarz bhaktimarga.org niedostępny',e)}}
+function intlList(pub){if(!S.intl)return[];if(!pub)return XEV;const p=S.pub;
+  if(p.type==='Krajowe'||p.type==='Lokalne')return[];if(p.city!=='all'&&p.city!=='online')return[];
+  return XEV.filter(e=>(p.form==='all'||e.form===p.form||(p.form==='online'&&e.form==='online'))&&(p.city!=='online'||e.form==='online'))}
+function xrow(e){const a=d(e.start),z=endD(e);
+  return `<a class="xrow" href="${esc(e.url)}" target="_blank" rel="noopener" style="--xc:${e.color}"><span class="xd">${a.getDate()}${same(a,z)?'':'–'+z.getDate()+(z.getMonth()!==a.getMonth()?' '+MS[z.getMonth()]:'')} ${MS[a.getMonth()]}</span><span class="xt">${esc(e.name)}</span><span class="xm">${e.form==='online'?'Online':esc(e.city||'Międzynarodowe')}${ic('arrowR',12)}</span></a>`}
+function intlToggle(){return XEV.length?`<button class="chip xchip ${S.intl?'on':''}" data-a="intl" title="Wydarzenia z kalendarza bhaktimarga.org">${ic('globe',13,2)}Międzynarodowe</button>`:''}
+async function boot(){loadIntl();
   if(!window.supabase||/^TWOJ/.test(SB_URL)){gateBox('Brak połączenia z bazą','<p>Aplikacja nie ma jeszcze ustawionego adresu i klucza Supabase (SB_URL, SB_KEY w pliku index.html).</p>');return}
   SB=supabase.createClient(SB_URL,SB_KEY);
   gateBox('Ładowanie…','<p>Łączenie z bazą danych.</p>');
