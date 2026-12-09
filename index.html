@@ -858,7 +858,7 @@ function topbar(){const u=USERS[S.user];
   <div class="top-right">${S.mode==='internal'?`
    <span class="user" style="cursor:default">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span></span><button class="btn btn-ghost sm" data-a="logout" title="Wyloguj">${ic('arrowR',15)}<span class="join-l">Wyloguj</span></button>
    <button class="btn btn-dark" data-a="newEv" title="Nowe wydarzenie (N)">${ic('plus',17,2.2)}<span class="new-label">Nowe wydarzenie</span></button>`
-   :`<span class="pub-note">${ic('eye',14)}Tak widzą to uczestnicy</span>${S.settings.regOpen&&!S.user?`<button class="btn btn-ghost sm" data-a="join">${ic('userPlus',15)}<span class="join-l">Dołącz do zespołu</span></button>`:''}${S.user?'':`<button class="btn btn-dark sm" data-a="login">Zaloguj</button>`}`}</div></header>`}
+   :`${S.user?`<span class="pub-note">${ic('eye',14)}Tak widzą to uczestnicy</span>`:''}${S.settings.regOpen&&!S.user?`<button class="btn btn-ghost sm" data-a="join">${ic('userPlus',15)}<span class="join-l">Dołącz do zespołu</span></button>`:''}${S.user?'':`<button class="btn btn-dark sm" data-a="login">Zaloguj</button>`}`}</div></header>`}
 function shell(){
   const views={dashboard:vDash,calendar:vCal,events:vEvents,tasks:vTasks,approvals:vAppr,reports:vReports,settings:vSettings};
   return `<div class="shell"><aside class="side"><nav class="nav">${NAV.map(([k,l,i])=>{const b=badge(k);return `<button class="${S.tab===k?'on':''}" data-a="nav" data-v="${k}">${ic(i,18)}${l}${b?`<span class="badge ${k==='approvals'||k==='settings'?'warm':''}">${b}</span>`:''}</button>`}).join('')}</nav>
