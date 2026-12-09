@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BMPL — Kalendarz wydarzeń</title>
+<link rel="icon" type="image/png" href="bm-emblem-128.png">
+<link rel="apple-touch-icon" href="bm-emblem-192.png">
+<meta name="theme-color" content="#1A2753">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -552,6 +555,10 @@ fieldset.fs{border:0;min-width:0}
 #gate[hidden]{display:none}
 .gbox{width:min(400px,100%);background:#fff;border:1px solid #E4E4DE;border-radius:20px;padding:30px 26px 24px;box-shadow:0 18px 50px rgba(20,22,26,.08)}
 .gbox .brand{margin-bottom:22px}
+@media (max-width:820px){.top [data-a="logout"]{display:none}}
+.brand-logo{width:34px;height:34px;flex:none;display:block}
+.gate-logo{display:block;width:min(260px,80%);height:auto;margin:0 auto 6px}
+.gate-sub{text-align:center;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6B6F76;margin-bottom:24px}
 .gbox h2{font-size:22px;line-height:1.2;margin:0 0 6px}
 .gbox p{margin:0 0 18px;color:#5A5E66;font-size:14px}
 .gbox label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
@@ -855,7 +862,7 @@ const NAV=[['dashboard','Pulpit','home','Pulpit'],['calendar','Kalendarz','cal',
 function badge(k){if(k==='tasks')return myTasks().filter(x=>!x.t.done).length;if(k==='approvals')return S.events.filter(e=>e.status===1&&!e.cancelled).length;if(k==='settings')return isAdmin(S.user)?pendingUsers().length:0;return 0}
 function topbar(){const u=USERS[S.user];
   return `<header class="top">
-  <div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div></div>
+  <div class="brand"><img class="brand-logo" src="bm-emblem-128.png" alt="Bhakti Marga"><div class="brand-name">BMPL<span> · Kalendarz</span></div></div>
   <div class="mode" role="tablist"><button class="${S.mode==='internal'?'on':''}" data-a="mode" data-v="internal">${ic('lock',13,2)}Wewnętrzny</button><button class="${S.mode==='public'?'on':''}" data-a="mode" data-v="public">${ic('globe',13,2)}Publiczny</button></div>
   <div class="top-right">${S.mode==='internal'?`
    <span class="user" data-a="me" title="Moje dane" style="cursor:pointer">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span></span><button class="btn btn-ghost sm" data-a="logout" title="Wyloguj">${ic('arrowR',15)}<span class="join-l">Wyloguj</span></button>
@@ -1390,7 +1397,7 @@ function openMe(force){const u=USERS[S.user];if(!u)return;
   <div class="field"><label>Imię duchowe</label><input class="in" name="name" required value="${esc(u.name===u.email?'':u.name)}" autocomplete="name"></div>
   <div class="fgrid"><div class="field"><label>Telefon <span class="muted">(opcjonalnie)</span></label><input class="in" type="tel" name="phone" value="${esc(u.phone||'')}"></div><div class="field"><label>Miejscowość / ośrodek</label><input class="in" name="city" value="${esc(u.city||'')}"></div></div>
   <div class="field"><label>${force?'Hasło':'Nowe hasło'} <span class="muted">(${force?'min. 8 znaków':'zostaw puste, by nie zmieniać'})</span></label><input class="in" type="password" name="password" ${force?'required':''} minlength="8" autocomplete="new-password"></div>
-  <div class="mfoot">${force?'':'<button type="button" class="btn btn-ghost" data-a="mclose">Anuluj</button>'}<button class="btn btn-dark" type="submit">Zapisz</button></div></form>`;
+  <div class="mfoot">${force?'':'<button type="button" class="btn btn-ghost" data-a="logout" style="margin-right:auto">Wyloguj</button><button type="button" class="btn btn-ghost" data-a="mclose">Anuluj</button>'}<button class="btn btn-dark" type="submit">Zapisz</button></div></form>`;
   setTimeout(()=>{const i=$('#meform [name=name]');if(i)i.focus()},30)}
 async function doMe(f){const fd=new FormData(f),u=USERS[S.user];const pw=fd.get('password');busy(f,true);
   if(pw){const{error}=await SB.auth.updateUser({password:pw});if(error){busy(f,false);toast(`${ic('alert',13)} ${esc(error.message)}`);return}}
@@ -1404,7 +1411,7 @@ A.forgot=async()=>{const em=(($('#loginform [name=email]')||{}).value||'').trim(
 document.addEventListener('submit',ev=>{if(ev.target.id==='meform'){ev.preventDefault();doMe(ev.target)}});
 /* ======================= bramka testowa i start ======================= */
 async function hashPw(p){const m='bmpl|'+p;const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function gateBox(title,body){const g=$('#gate');g.innerHTML=`<div class="gbox"><div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div></div><h2>${title}</h2>${body}</div>`;g.hidden=false}
+function gateBox(title,body){const g=$('#gate');g.innerHTML=`<div class="gbox"><img class="gate-logo" src="bm-logo-poziome.png" alt="Bhakti Marga — Just Love"><div class="gate-sub">Kalendarz wydarzeń</div><h2>${title}</h2>${body}</div>`;g.hidden=false}
 function showGate(){gateBox('Wejście do kalendarza',`<p>Wersja testowa. Wpisz hasło dostępu.</p><form id="gateform" autocomplete="off"><label for="gpw">Hasło</label><input class="in" id="gpw" type="password" required><div class="gerr" id="gerr" role="alert"></div><button class="btn btn-dark" type="submit">Wejdź ${ic('arrowR',15)}</button></form>`);
   setTimeout(()=>{const i=$('#gpw');if(i)i.focus()},30);
   $('#gateform').onsubmit=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();
