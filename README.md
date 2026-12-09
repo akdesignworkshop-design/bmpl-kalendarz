@@ -1,18 +1,23 @@
-# BMPL — Kalendarz wydarzeń (prototyp do testów)
+# BMPL — Kalendarz wydarzeń (wersja testowa)
 
-Prototyp wspólnego kalendarza wydarzeń: widok wewnętrzny dla zespołu (planowanie, zatwierdzanie, zadania, budżet) i publiczny dla uczestników.
+Wspólny kalendarz wydarzeń: widok wewnętrzny dla zespołu (planowanie, zatwierdzanie, zadania, budżet) i publiczny dla uczestników.
 
-## Jak wejść
+Adres: https://akdesignworkshop-design.github.io/bmpl-kalendarz/
 
-- Hasło dostępu (przeglądanie): przekazywane testerom osobno.
-- Hasło developera odblokowuje edycję; zna je tylko developer.
+## Jak to działa
 
-## Ważne ograniczenia wersji testowej
+- Dane zapisują się we wspólnej bazie Supabase (region Frankfurt, UE) i widzi je cały zespół.
+- Konta: „Dołącz do zespołu” → administrator zatwierdza w Ustawieniach → osoba loguje się e-mailem i hasłem.
+- Pierwsza zarejestrowana osoba automatycznie zostaje administratorem.
+- Kalendarz publiczny pokazuje tylko zatwierdzone wydarzenia i tylko pola publiczne.
+- Na czas testów stronę zabezpiecza dodatkowe hasło wejścia (stała `TEST_GATE` w `index.html`, `null` wyłącza).
 
-- Dane zapisują się tylko w przeglądarce każdej osoby (localStorage). Testerzy nie widzą nawzajem swoich zmian.
-- Hasła to bramka w przeglądarce, nie prawdziwe zabezpieczenie: osoba znająca się na technice może ją obejść. Nie wpisuj prawdziwych danych osobowych.
-- Data „dzisiaj” jest stała (15.11.2026), dane są przykładowe.
+## Pliki
 
-## Aktualizacja
+- `index.html` — cała aplikacja (konfiguracja Supabase na początku skryptu; klucz publishable jest publiczny z założenia).
+- `supabase.sql` — tabele i reguły dostępu; uruchamia się w Supabase → SQL Editor.
 
-Cała aplikacja to jeden plik `index.html`. Zmiana pliku w repozytorium automatycznie aktualizuje stronę (GitHub Pages) w ciągu 1–2 minut.
+## Ograniczenia wersji testowej
+
+- Darmowy plan Supabase: projekt usypia po 7 dniach bez aktywności i nie ma automatycznych kopii zapasowych. Przed startem dla wszystkich: plan Pro.
+- Szczegółowe uprawnienia (np. kto może zatwierdzać) są sprawdzane w aplikacji; baza pilnuje: kto jest członkiem zespołu, kto administratorem, co jest publiczne.

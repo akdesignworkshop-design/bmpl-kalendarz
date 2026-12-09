@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BMPL — Kalendarz wydarzeń</title>
-<meta name="claude:search" content="Interaktywny prototyp kalendarza wydarzeń z widokiem wewnętrznym dla zespołu i publicznym dla uczestników. Można planować wydarzenia, przeprowadzać je przez statusy od pomysłu do realizacji, zatwierdzać, przydzielać zadania, zarządzać dostępami i administratorami. Minimalistyczny wygląd z kanbanem, widokami miesiąca i tygodnia oraz panelem bocznym karty wydarzenia.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -547,7 +547,7 @@ fieldset.fs{border:0;min-width:0}
   .tbl .hide-m{display:none}
 }
 
-/* ===== bramka hasła ===== */
+/* ===== bramka, logowanie ===== */
 #gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#F5F5F1}
 #gate[hidden]{display:none}
 .gbox{width:min(400px,100%);background:#fff;border:1px solid #E4E4DE;border-radius:20px;padding:30px 26px 24px;box-shadow:0 18px 50px rgba(20,22,26,.08)}
@@ -558,11 +558,7 @@ fieldset.fs{border:0;min-width:0}
 .gbox .in{width:100%;font-size:16px;min-height:46px}
 .gbox .btn{width:100%;justify-content:center;margin-top:14px;min-height:46px}
 .gerr{color:var(--danger);font-size:13px;font-weight:600;min-height:20px;margin-top:8px}
-.gfoot{display:flex;justify-content:space-between;gap:10px;margin-top:16px;font-size:12.5px;color:#6B6F76}
-.gfoot button{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
-.rochip{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:4px 9px;border-radius:999px;border:0;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;background:#FFF1E2;color:#9A4B0B}
-.rochip.dev{background:#E2EFEA;color:#1F5A4B}
-@media (max-width:520px){.top .brand{position:relative}.rochip span{display:none}.top .rochip{position:absolute;left:18px;top:-6px;margin:0;padding:0;width:22px;height:22px;justify-content:center;border:2px solid #F5F5F1}}
+.mlink{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body class="internal">
@@ -572,7 +568,12 @@ fieldset.fs{border:0;min-width:0}
 <div id="toasts"></div>
 <div id="gate" hidden></div>
 <script>
-let ROLE=null; /* 'view' = podgląd, 'dev' = developer (edycja) */
+/* ======================= KONFIGURACJA =======================
+   SB_URL i SB_KEY: z panelu Supabase (Project Settings → API Keys). Oba są publiczne z założenia.
+   TEST_GATE: hasło wejścia na czas testów (zapisane jako skrót SHA-256 z prefiksem "bmpl|"); ustaw null, aby wyłączyć. */
+const SB_URL='https://cqqfaohzedyaqnzfqbmw.supabase.co';
+const SB_KEY='sb_publishable_K68FULFkgXAhNvODZvaEwQ_nqlh3Ftj';
+const TEST_GATE='f4bc1c915e983de8c8960e5116e3c1055a4a5d71f0046bebc32600405cff5ee1';
 /* ======================= icons ======================= */
 const I={
 home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -608,7 +609,7 @@ refresh:'<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6
 const ic=(n,s=18,w=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 
 /* ======================= dates ======================= */
-const TODAY=new Date(2026,10,15);
+const TODAY=(()=>{const t=new Date();t.setHours(0,0,0,0);return t})();
 const pad=n=>String(n).padStart(2,'0');
 const d=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const iso=t=>`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;
@@ -743,10 +744,15 @@ const RAW=[
  budget:{planned:300,approved:300,spent:0},resources:'Tłumacz, stream.',risks:[]}
 ];
 
+const ROLEOF={jan:'consult',ewa:'finance',piotr:'board',tomasz:'local',marta:'comms'};
+function roleOwner(o,ev){const a=ROLEOF[o];const list=Object.entries(USERS||{}).filter(([k,u])=>u.status==='active'&&u.access===a);
+  const hit=list.find(([k,u])=>ev.city&&u.city===ev.city)||list[0];if(hit)return hit[0];
+  if(a==='board'){const ad=Object.entries(USERS||{}).find(([k,u])=>u.status==='active'&&u.admin);if(ad)return ad[0]}
+  return ev.coord}
 function build(ev,spec){
   const sd=d(ev.start),sp=spec||SPEC[ev.status];
   ev.stages=TPL.map((s,i)=>({name:s.name,tasks:s.tasks.map((t,j)=>{
-    const owner=t.o==='C'?ev.coord:t.o,dueD=addD(sd,t.d),done=j<sp[i];
+    const owner=t.o==='C'?ev.coord:roleOwner(t.o,ev),dueD=addD(sd,t.d),done=j<sp[i];
     const at=dueD>TODAY?TODAY:dueD;
     return {id:`${ev.id}-${i}-${j}`,title:t.t,owner,kind:t.k||'task',key:t.key||null,due:iso(dueD),done,
       doneBy:done?owner:null,doneAt:done?fNum(at):null,decision:done&&t.k==='decision'?'ok':null};
@@ -766,21 +772,23 @@ function build(ev,spec){
 const seed=()=>JSON.parse(JSON.stringify(RAW)).map(e=>build(e));
 
 /* ======================= state ======================= */
-const KEY='bmpl-kalendarz-demo-v2';
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.events))return x}catch(e){}return null}
-function save(){if(ROLE!=='dev')return;try{localStorage.setItem(KEY,JSON.stringify({events:S.events,reg:S.reg,users:S.users,settings:S.settings}))}catch(e){}}
+const KEY='bmpl-kalendarz-zapisy';
+function load(){try{return {reg:JSON.parse(localStorage.getItem(KEY))||{}}}catch(e){return {reg:{}}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S.reg))}catch(e){}clearTimeout(syncT);syncT=setTimeout(pushChanges,300)}
 const saved=load();
 const S={
-  mode:'internal',tab:'dashboard',user:'anna',
-  calView:'month',cursor:new Date(2026,10,1),selDay:new Date(TODAY),
+  mode:'public',tab:'dashboard',user:null,
+  calView:'month',cursor:new Date(TODAY.getFullYear(),TODAY.getMonth(),1),selDay:new Date(TODAY),
   f:{type:'all',status:[],coord:'all',q:''},
-  events:saved?saved.events:seed(),reg:saved?saved.reg:{},
-  users:saved&&saved.users?saved.users:JSON.parse(JSON.stringify(SEED_USERS)),settings:saved&&saved.settings?saved.settings:{regOpen:true},
+  events:[],reg:saved.reg,
+  users:{},settings:{regOpen:true},
   openId:null,ptab:'stages',stageOpen:{},
   pub:{view:'list',form:'all',type:'all',city:'all',openId:null,focusReg:false},
   shownKey:null
 };
-USERS=S.users;if(!USERS[S.user]||USERS[S.user].status!=='active')S.user='anna';
+const GONE={name:'Osoba usunięta',role:'',c:'#9A9EA6',access:'viewer',admin:false,status:'gone',email:'',city:''};
+function setUsers(o){S.users=USERS=new Proxy(o,{get(t,k){if(typeof k==='string'&&!(k in t)&&k.length>20)return GONE;return t[k]}})}
+setUsers({});
 
 /* ======================= helpers ======================= */
 const $=s=>document.querySelector(s);
@@ -845,17 +853,16 @@ const NAV=[['dashboard','Pulpit','home','Pulpit'],['calendar','Kalendarz','cal',
 function badge(k){if(k==='tasks')return myTasks().filter(x=>!x.t.done).length;if(k==='approvals')return S.events.filter(e=>e.status===1&&!e.cancelled).length;if(k==='settings')return isAdmin(S.user)?pendingUsers().length:0;return 0}
 function topbar(){const u=USERS[S.user];
   return `<header class="top">
-  <div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div>${roChip()}</div>
+  <div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div></div>
   <div class="mode" role="tablist"><button class="${S.mode==='internal'?'on':''}" data-a="mode" data-v="internal">${ic('lock',13,2)}Wewnętrzny</button><button class="${S.mode==='public'?'on':''}" data-a="mode" data-v="public">${ic('globe',13,2)}Publiczny</button></div>
   <div class="top-right">${S.mode==='internal'?`
-   <label class="user" title="Zmień użytkownika (demo uprawnień)">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span>${ic('chevD',14)}
-   <select data-ch="user" aria-label="Zmień użytkownika">${activeUsers().map(([k,v])=>`<option value="${k}" ${k===S.user?'selected':''}>${v.name} — ${v.role}${v.admin?' (admin)':''}</option>`).join('')}</select></label>
-   ${ROLE==='dev'?`<button class="btn btn-dark" data-a="newEv" title="Nowe wydarzenie (N)">${ic('plus',17,2.2)}<span class="new-label">Nowe wydarzenie</span></button>`:''}`
-   :`<span class="pub-note">${ic('eye',14)}Tak widzą to uczestnicy</span>${S.settings.regOpen?`<button class="btn btn-ghost sm" data-a="join">${ic('userPlus',15)}<span class="join-l">Dołącz do zespołu</span></button>`:''}`}</div></header>`}
+   <span class="user" style="cursor:default">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span></span><button class="btn btn-ghost sm" data-a="logout" title="Wyloguj">${ic('arrowR',15)}<span class="join-l">Wyloguj</span></button>
+   <button class="btn btn-dark" data-a="newEv" title="Nowe wydarzenie (N)">${ic('plus',17,2.2)}<span class="new-label">Nowe wydarzenie</span></button>`
+   :`<span class="pub-note">${ic('eye',14)}Tak widzą to uczestnicy</span>${S.settings.regOpen&&!S.user?`<button class="btn btn-ghost sm" data-a="join">${ic('userPlus',15)}<span class="join-l">Dołącz do zespołu</span></button>`:''}${S.user?'':`<button class="btn btn-dark sm" data-a="login">Zaloguj</button>`}`}</div></header>`}
 function shell(){
   const views={dashboard:vDash,calendar:vCal,events:vEvents,tasks:vTasks,approvals:vAppr,reports:vReports,settings:vSettings};
   return `<div class="shell"><aside class="side"><nav class="nav">${NAV.map(([k,l,i])=>{const b=badge(k);return `<button class="${S.tab===k?'on':''}" data-a="nav" data-v="${k}">${ic(i,18)}${l}${b?`<span class="badge ${k==='approvals'||k==='settings'?'warm':''}">${b}</span>`:''}</button>`}).join('')}</nav>
-  <div class="side-foot">Wersja demonstracyjna · dane przykładowe<br>${ROLE==='dev'?'<button data-a="reset">Przywróć dane startowe</button><br>':''}<button data-a="gate">${ROLE==='dev'?'Tryb developera · zmień':'Odblokuj edycję (developer)'}</button></div></aside>
+  <div class="side-foot">Wersja testowa · dane we wspólnej bazie<br><button data-a="logout">Wyloguj się</button></div></aside>
   <main class="main">${views[S.tab]()}</main></div>
   <nav class="bnav">${NAV.map(([k,l,i,sh])=>{const b=badge(k);return `<button class="${S.tab===k?'on':''}" data-a="nav" data-v="${k}">${ic(i,21)}<span>${sh}</span>${b?`<em>${b}</em>`:''}</button>`}).join('')}</nav>`}
 
@@ -869,7 +876,7 @@ function vDash(){
   const mine=myTasks().filter(x=>!x.t.done).slice(0,6);
   const h=new Date().getHours();
   return `<div class="vh"><div><h1>${h<18?'Dzień dobry':'Dobry wieczór'}, ${first(S.user)}</h1><p>${DWL[TODAY.getDay()]}, ${TODAY.getDate()} ${MG[TODAY.getMonth()]} ${TODAY.getFullYear()} · ${USERS[S.user].role}</p></div></div>
-  <div class="hint">${ic('spark',16)}<span><b>Demo:</b> zmień osobę w prawym górnym rogu, by sprawdzić uprawnienia. Zatwierdzone wydarzenie od razu trafia do zakładki <b>Publiczny</b>.</span></div>
+  <div class="hint">${ic('spark',16)}<span><b>Wersja testowa:</b> zmiany zapisują się we wspólnej bazie i widzi je cały zespół. Zatwierdzone wydarzenie od razu trafia do zakładki <b>Publiczny</b>.</span></div>
   ${isAdmin(S.user)&&pendingUsers().length?`<div class="hint warm">${ic('userPlus',16)}<span><b>${pendingUsers().length} ${pendingUsers().length===1?'nowy wniosek':'nowe wnioski'} o dostęp</b> czeka na akceptację. <button class="link" data-a="nav" data-v="settings">Przejrzyj ${ic('arrowR',13)}</button></span></div>`:''}
   <div class="kpis">
    <button class="kpi" data-a="nav" data-v="events"><div class="n">${act.length}</div><div class="l">Aktywne wydarzenia</div></button>
@@ -877,7 +884,7 @@ function vDash(){
    <button class="kpi ${od.length?'warn':''}" data-a="gotoWeek"><div class="n">${od.length}</div><div class="l">Zadania po terminie</div></button>
    <button class="kpi" data-a="mode" data-v="public"><div class="n">${pubN}</div><div class="l">${ic('eye',13)}Widoczne publicznie</div></button>
   </div>
-  <div class="dash"><section><div class="stitle">Najbliższe wydarzenia <button class="link" data-a="nav" data-v="calendar">Kalendarz ${ic('arrowR',13)}</button></div><div class="tiles">${up.map(e=>tile(e)).join('')}</div></section>
+  <div class="dash"><section><div class="stitle">Najbliższe wydarzenia <button class="link" data-a="nav" data-v="calendar">Kalendarz ${ic('arrowR',13)}</button></div><div class="tiles">${up.length?up.map(e=>tile(e)).join(''):'<div class="empty">Brak nadchodzących wydarzeń. Dodaj pierwsze przyciskiem „Nowe wydarzenie” albo klawiszem N.</div>'}</div></section>
   <div class="stack">
    <section class="card"><div class="stitle">Moje zadania <button class="link" data-a="nav" data-v="tasks">Wszystkie ${ic('arrowR',13)}</button></div>${mine.length?mine.map(x=>taskRow(x.t,x.e,{event:true,owner:false})).join(''):'<div class="empty">Brak otwartych zadań 🎉</div>'}</section>
    <section class="card"><div class="stitle">Wymaga uwagi</div>${od.length||pend.length?
@@ -1002,7 +1009,7 @@ function vSettings(){const adm=isAdmin(S.user),pend=pendingUsers(),team=Object.e
 function openJoin(){if(!S.settings.regOpen){toast('Rejestracja jest obecnie zamknięta');return}
   $('#modalRoot').innerHTML=`<div class="modal-scrim" data-a="mclose"></div><form class="modal" id="joinform"><h3>Dołącz do zespołu</h3><p class="sub">Podaj swoje dane i wybierz, w czym chcesz pomagać. Administrator zatwierdzi zgłoszenie i nada odpowiedni dostęp.</p>
   <div class="field"><label>Imię i nazwisko</label><input class="in" name="name" required autocomplete="name"></div>
-  <div class="fgrid"><div class="field"><label>E-mail</label><input class="in" type="email" name="email" required autocomplete="email"></div><div class="field"><label>Telefon <span class="muted">(opcjonalnie)</span></label><input class="in" type="tel" name="phone" autocomplete="tel"></div>
+  <div class="fgrid"><div class="field"><label>E-mail</label><input class="in" type="email" name="email" required autocomplete="email"></div><div class="field"><label>Hasło <span class="muted">(min. 8 znaków)</span></label><input class="in" type="password" name="password" required minlength="8" autocomplete="new-password"></div><div class="field"><label>Telefon <span class="muted">(opcjonalnie)</span></label><input class="in" type="tel" name="phone" autocomplete="tel"></div>
   <div class="field"><label>Miejscowość / ośrodek</label><input class="in" name="city"></div><div class="field"><label>Rola w zespole</label><select class="in" name="req">${accOpts('collab')}</select></div></div>
   <div class="field"><label>Kilka słów o sobie <span class="muted">(opcjonalnie)</span></label><textarea class="in" name="msg" style="min-height:64px" placeholder="np. doświadczenie, dostępność"></textarea></div>
   <label class="toggle consent"><input type="checkbox" name="rodo" required> Wyrażam zgodę na przetwarzanie moich danych w celu nadania dostępu do kalendarza wewnętrznego.</label>
@@ -1134,7 +1141,7 @@ function publicPage(){const p=S.pub,list=pubList();const cities=[...new Set(S.ev
   ${body}<footer class="pub-foot">${ic('refresh',13)}Kalendarz aktualizuje się automatycznie</footer></div>`}
 function pubSheet(e,anim){const a=d(e.start);
   const reg=e.cancelled?'':S.reg[e.id]?`<div class="regbox"><div class="regok"><span class="ci">${ic('check',20,2.6)}</span><div><h4>Zapis przyjęty</h4><p style="margin:0">Do zobaczenia! Szczegóły organizacyjne prześlemy przed wydarzeniem.</p></div></div><p style="margin:12px 0 0;font-size:11.5px">Wersja demonstracyjna — dane nie są nigdzie wysyłane.</p></div>`
-   :e.reg?`<form class="regbox" id="regform" data-v="${e.id}"><h4>Zapisz się</h4><p>Zajmie to 10 sekund.</p><div class="field"><input id="regname" class="in" required placeholder="Imię i nazwisko" autocomplete="name"></div><div class="field"><input class="in" type="email" required placeholder="E-mail" autocomplete="email"></div><button class="btn btn-saffron" style="width:100%;height:44px" type="submit">Zapisz się</button></form>`
+   :e.reg?`<form class="regbox" id="regform" data-v="${e.id}"><h4>Zapisz się</h4><p>Zajmie to 10 sekund.</p><div class="field"><input id="regname" name="name" class="in" required placeholder="Imię i nazwisko" autocomplete="name"></div><div class="field"><input class="in" name="email" type="email" required placeholder="E-mail" autocomplete="email"></div><button class="btn btn-saffron" style="width:100%;height:44px" type="submit">Zapisz się</button></form>`
    :`<div class="regbox"><h4>Bez zapisów</h4><p style="margin:0">Po prostu przyjdź — wstęp wolny.</p></div>`;
   return `<div class="scrim ${anim}" data-a="pclose"></div><aside class="panel psheet ${anim}" role="dialog" aria-label="${esc(e.name)}" style="--cv:${TYPEC[e.type]}"><div class="cover"><button class="xbtn" data-a="pclose" aria-label="Zamknij">${ic('x',20)}</button><div class="cover-d"><b>${a.getDate()}</b><span>${MG[a.getMonth()]} ${a.getFullYear()}</span></div><div class="cover-t">${e.type==='SPN'?'Springen':e.type} · ${FORM[e.form]}</div></div>
   <div class="p-body">${e.cancelled?`<div class="banner x">${ic('alert',17)}<span><b>Wydarzenie odwołane.</b> Przepraszamy za utrudnienia — osoby zapisane otrzymają informację.</span></div>`:''}${e.rescheduled&&!e.cancelled?`<div class="banner r">${ic('info',17)}<span><b>Zmiana terminu.</b> Poniżej aktualna data i godzina.</span></div>`:''}
@@ -1174,7 +1181,7 @@ function approveEvent(e){const miss=missingPublic(e);
 function showPublic(id){S.mode='public';S.pub.openId=id;S.pub.view='list';render();window.scrollTo(0,0)}
 function after(){save();render()}
 const A={
- mode:v=>{S.mode=v;S.pub.openId=null;window.scrollTo(0,0);render()},
+ mode:v=>{if(v==='internal'&&!S.user){openLogin();return}S.mode=v;S.pub.openId=null;window.scrollTo(0,0);render()},
  nav:v=>{S.mode='internal';S.tab=v;window.scrollTo(0,0);render()},
  gotoWeek:()=>{S.tab='calendar';S.calView='week';S.cursor=new Date(TODAY);render()},
  open:v=>{S.openId=v;S.ptab=S.ptab||'stages';renderPanel()},
@@ -1221,13 +1228,14 @@ const A={
  newEv:()=>openNew(),
  mclose:()=>closeModal(),
  ntype:(v,el)=>{el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
- reset:()=>{S.events=seed();S.reg={};S.users=USERS=JSON.parse(JSON.stringify(SEED_USERS));S.settings={regOpen:true};S.user='anna';S.openId=null;save();render();toast('Przywrócono dane startowe')},
+ login:()=>openLogin(),
+ logout:()=>logout(),
  join:()=>openJoin(),
  unadmin:k=>setAdmin(k,false),
- gosettings:()=>{closeModal();if(!isAdmin(S.user))S.user=firstWith(k=>isAdmin(k))||S.user;S.mode='internal';S.tab='settings';S.pub.openId=null;window.scrollTo(0,0);render()},
+ gosettings:()=>{closeModal();if(!S.user){openLogin();return}S.mode='internal';S.tab='settings';S.pub.openId=null;window.scrollTo(0,0);render()},
  uapprove:k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const a=$('#acc-'+k).value,ad=$('#adm-'+k).checked;
    Object.assign(u,{access:a,admin:ad,...(ad?{grantedBy:S.user,grantedAt:`${fNum(TODAY)}.${TODAY.getFullYear()}`}:{}),status:'active',role:roleLabel(a,u.city),approvedBy:S.user,approvedAt:stampNow()});save();renderApp();
-   toast(`${ic('check',14,2.6)} ${esc(u.name)} · ${ACCESS[a].n}${ad?' · admin':''}`,{label:'Zaloguj jako',fn:()=>A.asuser(k)})},
+   toast(`${ic('check',14,2.6)} ${esc(u.name)} · ${ACCESS[a].n}${ad?' · admin':''}`)},
  ureject:k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const n=u.name;delete USERS[k];save();renderApp();toast(`Odrzucono zgłoszenie: ${esc(n)}`)},
  ublock:k=>{const u=USERS[k];if(!u||!isAdmin(S.user)||k===S.user)return;
    if(u.status!=='blocked'&&u.admin&&!adminCount(k)){toast('Musi pozostać co najmniej jeden administrator');return}
@@ -1281,62 +1289,111 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
     const type=f.querySelector('#ntype .on').dataset.v;const start=fd.get('start');
     const e=build({id:'n'+Date.now(),name,start,end:start,time:'',city:online?'':city,place:'',form:online?'online':'stacjonarna',type,coord:S.user,status:0,audience:'',goal:'',desc:'',info:'',reg:true,budget:{planned:0,approved:0,spent:0},resources:'',risks:[]},[1,0,0,0,0,0]);
     S.events.push(e);closeModal();S.openId=e.id;S.ptab='info';after();toast('Utworzono · status „Pomysł”, widoczne tylko dla zespołu')}
-  if(f.id==='joinform'){const fd=new FormData(f);const k='u'+Date.now();const req=fd.get('req');
-    USERS[k]={name:fd.get('name').trim(),email:fd.get('email').trim(),phone:(fd.get('phone')||'').trim(),city:(fd.get('city')||'').trim(),msg:(fd.get('msg')||'').trim(),req,access:req,admin:false,role:'',status:'pending',at:`${fNum(TODAY)}.${TODAY.getFullYear()}`,c:PAL[Object.keys(USERS).length%PAL.length]};
-    save();renderApp();
-    $('#modalRoot .modal').innerHTML=`<div class="regok" style="margin-bottom:14px"><span class="ci">${ic('check',20,2.6)}</span><div><h3>Dziękujemy!</h3><p class="sub" style="margin:0">Zgłoszenie trafiło do administratorów. Po akceptacji otrzymasz dostęp do kalendarza wewnętrznego.</p></div></div><p class="muted" style="font-size:12px;margin-bottom:14px">Demo: zgłoszenie zobaczysz w Wewnętrzny → Ustawienia.</p><div class="mfoot"><button type="button" class="btn btn-ghost" data-a="mclose">Zamknij</button><button type="button" class="btn btn-dark" data-a="gosettings">Przejdź do akceptacji ${ic('arrowR',15)}</button></div>`;return}
-  if(f.id==='regform'){S.reg[f.dataset.v]=true;save();render();toast(`${ic('check',14,2.6)} Zapis przyjęty`)}});
+  if(f.id==='joinform'){doJoin(f);return}
+  if(f.id==='regform'){doSignup(f);return}
+  if(f.id==='loginform'){doLogin(f);return}});
 
 
-/* ======================= bramka hasła ======================= */
-/* UWAGA: to bramka po stronie przeglądarki, nie prawdziwe zabezpieczenie (patrz instrukcja). */
-const PASS={'f4bc1c915e983de8c8960e5116e3c1055a4a5d71f0046bebc32600405cff5ee1':'view','c5a76f8b9a6c64d3f08160421887ca6f4cd9d567f31c83292bdf07d8db0413b7':'dev'};
-const GKEY='bmpl-kalendarz-dostep';
-function sha256js(m){const K=[],H=[];let p=2,n=0;const f=x=>(x-(x|0))*4294967296|0;
-  while(n<64){let ok=true;for(let i=2;i*i<=p;i++)if(p%i===0){ok=false;break}if(ok){if(n<8)H[n]=f(Math.pow(p,1/2));K[n++]=f(Math.cbrt(p))}p++}
-  const b=Array.from(new TextEncoder().encode(m));const l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);
-  for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);const r=(x,k)=>(x>>>k)|(x<<(32-k));
-  for(let o=0;o<b.length;o+=64){const w=[];for(let i=0;i<16;i++)w[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
-    for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
-    let[a,bb,c,dd,e,ff,g,hh]=H;
-    for(let i=0;i<64;i++){const t1=(hh+(r(e,6)^r(e,11)^r(e,25))+((e&ff)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&c)^(bb&c)))|0;hh=g;g=ff;ff=e;e=(dd+t1)|0;dd=c;c=bb;bb=a;a=(t1+t2)|0}
-    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+dd)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+ff)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+hh)|0}
-  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
-async function hashPw(p){const m='bmpl|'+p;
-  try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(_){return sha256js(m)}}
-function roChip(){return ROLE==='dev'?`<button class="rochip dev" data-a="gate" title="Tryb developera: edycja włączona">${ic('check',12,2.6)}<span>Developer</span></button>`
-  :`<button class="rochip" data-a="gate" title="Tryb podglądu: edycja zablokowana. Kliknij, aby wpisać hasło developera">${ic('lock',12,2.2)}<span>Podgląd</span></button>`}
-function showGate(again){const g=$('#gate');
-  g.innerHTML=`<form class="gbox" id="gateform" autocomplete="off"><div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div></div>
-   <h2>${again?'Zmień dostęp':'Wejście do kalendarza'}</h2><p>${again?'Wpisz hasło developera, aby włączyć edycję, albo wyloguj się.':'Wpisz hasło dostępu. Hasło developera dodatkowo odblokowuje edycję.'}</p>
-   <label for="gpw">Hasło</label><input class="in" id="gpw" type="password" autocomplete="current-password" required>
-   <div class="gerr" id="gerr" role="alert"></div><button class="btn btn-dark" type="submit">${again?'Zatwierdź':'Wejdź'} ${ic('arrowR',15)}</button>
-   ${again?`<div class="gfoot"><button type="button" id="gback">Wróć</button><button type="button" id="gout">Wyloguj</button></div>`:''}</form>`;
-  g.hidden=false;setTimeout(()=>{const i=$('#gpw');if(i)i.focus()},30);
-  $('#gateform').onsubmit=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();const v=$('#gpw').value;const role=PASS[await hashPw(v)];
-    if(!role){$('#gerr').textContent='Nieprawidłowe hasło';$('#gpw').select();return}
-    ROLE=role;try{sessionStorage.setItem(GKEY,role)}catch(_){}g.hidden=true;g.innerHTML='';render();
-    toast(role==='dev'?`${ic('check',14,2.6)} Tryb developera: edycja włączona`:`${ic('lock',13)} Tryb podglądu: przeglądanie bez edycji`)};
-  if(again){$('#gback').onclick=()=>{g.hidden=true;g.innerHTML=''};$('#gout').onclick=()=>{ROLE=null;try{sessionStorage.removeItem(GKEY)}catch(_){}S.openId=null;S.pub.openId=null;closeModal();render();showGate(false)}}}
-A.gate=()=>showGate(true);
-/* tryb podglądu: przepuszczamy tylko nawigację i filtry */
-const RO_OK=new Set(['mode','nav','gotoWeek','open','close','ptab','asuser','stage','calv','calnav','caltoday','gomonth','selday','ftype','fstat','fclear','mclose','showPublic','gosettings','pview','pform','ptype','pclear','pnav','popen','pclose','gate']);
-const RO_CH=new Set(['user','fcoord','pcity']);
-const roMsg=()=>toast(`${ic('lock',13)} Tryb podglądu: zmiany może wprowadzać tylko developer`);
-window.addEventListener('click',ev=>{if(ROLE==='dev')return;const t=ev.target.closest('[data-a]');if(!t||t.closest('#gate'))return;
-  if(!RO_OK.has(t.dataset.a)){ev.preventDefault();ev.stopImmediatePropagation();roMsg()}},true);
-window.addEventListener('change',ev=>{if(ROLE==='dev')return;const t=ev.target;if(t.closest&&t.closest('#gate'))return;
-  if(t.dataset&&t.dataset.ch&&!RO_CH.has(t.dataset.ch)){ev.stopImmediatePropagation();roMsg();render()}},true);
-window.addEventListener('keydown',ev=>{if(ROLE==='dev')return;const t=ev.target;if(t.closest&&t.closest('#gate'))return;
-  if((t.dataset&&t.dataset.enter&&ev.key==='Enter')||((ev.key==='n'||ev.key==='N')&&!/INPUT|TEXTAREA|SELECT/.test(t.tagName))){ev.stopImmediatePropagation();if(ev.key==='Enter')roMsg()}},true);
-window.addEventListener('submit',ev=>{if(ROLE==='dev'||ev.target.id==='gateform')return;ev.preventDefault();ev.stopImmediatePropagation();roMsg()},true);
-function lockUI(){if(ROLE==='dev')return;document.querySelectorAll('#app input,#app select,#app textarea,#panelRoot input,#panelRoot select,#panelRoot textarea').forEach(el=>{
-  if((el.dataset.ch&&RO_CH.has(el.dataset.ch))||el.dataset.in==='q')return;el.disabled=true});
-  document.querySelectorAll('#panelRoot form button[type=submit],#panelRoot form button:not([type])').forEach(b=>b.disabled=true)}
-{const _ra=renderApp,_rp=renderPanel;renderApp=function(){_ra();lockUI()};renderPanel=function(){_rp();lockUI()}}
-try{ROLE=sessionStorage.getItem(GKEY)}catch(_){ROLE=null}
-if(ROLE!=='view'&&ROLE!=='dev')ROLE=null;
-if(ROLE)render();else showGate(false);
+/* ======================= baza danych (Supabase) ======================= */
+let SB=null,ME=null,CH=null,syncT=null;const SYNC={ev:{},us:{},set:null};
+const isMember=()=>!!S.user;
+function profRow(u){return{name:u.name||'',email:u.email||'',phone:u.phone||'',city:u.city||'',msg:u.msg||'',req:u.req||null,access:u.access||'collab',admin:!!u.admin,status:u.status||'pending',role:u.role||'',color:u.c||null,
+  granted_by:u.grantedBy||null,granted_at:u.grantedAt||null,approved_by:u.approvedBy||null,approved_at:u.approvedAt||null}}
+function fromProf(r,i){const c=r.created_at?new Date(r.created_at):null;
+  return{name:r.name,email:r.email,phone:r.phone||'',city:r.city||'',msg:r.msg||'',req:r.req,access:ACCESS[r.access]?r.access:'collab',admin:!!r.admin,status:r.status,
+  role:r.role||roleLabel(ACCESS[r.access]?r.access:'collab',r.city),c:r.color||PAL[i%PAL.length],grantedBy:r.granted_by||undefined,grantedAt:r.granted_at||undefined,approvedBy:r.approved_by||undefined,approvedAt:r.approved_at||undefined,
+  at:c?`${fNum(c)}.${c.getFullYear()}`:''}}
+function fixEv(e){e.stages=e.stages||[];e.history=e.history||[];e.risks=e.risks||[];e.budget=e.budget||{planned:0,approved:0,spent:0};return e}
+async function loadProfiles(){const{data,error}=await SB.from('profiles').select('*').order('created_at');if(error)throw error;
+  const o={};SYNC.us={};data.forEach((r,i)=>{o[r.id]=fromProf(r,i);SYNC.us[r.id]=JSON.stringify(profRow(o[r.id]))});setUsers(o)}
+async function loadAll(){
+  const st=await SB.from('settings').select('reg_open').eq('id',1).maybeSingle();
+  S.settings={regOpen:st.data?st.data.reg_open!==false:true};SYNC.set=JSON.stringify(S.settings);
+  SYNC.ev={};
+  if(isMember()){await loadProfiles();
+    const{data,error}=await SB.from('events').select('id,data');if(error)throw error;
+    S.events=data.map(r=>{const e=fixEv(r.data);SYNC.ev[e.id]=JSON.stringify(e);return e})}
+  else{setUsers({});const{data,error}=await SB.from('public_events').select('id,data');if(error)throw error;S.events=data.map(r=>fixEv(r.data))}}
+function syncErr(err){console.error(err);toast(`${ic('alert',13)} Nie udało się zapisać: ${esc(err.message||err)}`);clearTimeout(syncT);setTimeout(()=>loadAll().then(render).catch(()=>{}),800)}
+let pushing=false;
+async function pushChanges(){if(!SB||!isMember())return;if(pushing){clearTimeout(syncT);syncT=setTimeout(pushChanges,300);return}pushing=true;
+ try{
+  for(const e of S.events){const j=JSON.stringify(e);if(SYNC.ev[e.id]===j)continue;SYNC.ev[e.id]=j;
+    const{error}=await SB.from('events').upsert({id:e.id,status:e.status,cancelled:!!e.cancelled,data:e,updated_by:S.user,updated_at:new Date().toISOString()});
+    if(error){delete SYNC.ev[e.id];syncErr(error);return}}
+  for(const k of Object.keys(USERS)){const row=profRow(USERS[k]),j=JSON.stringify(row);if(SYNC.us[k]===j)continue;SYNC.us[k]=j;
+    const{error}=await SB.from('profiles').update(row).eq('id',k);if(error){syncErr(error);return}}
+  for(const k of Object.keys(SYNC.us))if(!(k in USERS)){delete SYNC.us[k];const{error}=await SB.from('profiles').delete().eq('id',k);if(error){syncErr(error);return}}
+  const sj=JSON.stringify(S.settings);if(sj!==SYNC.set){SYNC.set=sj;const{error}=await SB.from('settings').update({reg_open:S.settings.regOpen}).eq('id',1);if(error){syncErr(error);return}}
+ }finally{pushing=false}}
+function subscribe(){if(CH)SB.removeChannel(CH);
+  CH=SB.channel('bmpl').on('postgres_changes',{event:'*',schema:'public',table:'events'},p=>{
+    const id=(p.new&&p.new.id)||(p.old&&p.old.id);const i=S.events.findIndex(e=>e.id===id);
+    if(p.eventType==='DELETE'){if(i>=0)S.events.splice(i,1);delete SYNC.ev[id]}
+    else{const e=fixEv(p.new.data),j=JSON.stringify(e);if(SYNC.ev[id]===j)return;
+      if(i>=0&&JSON.stringify(S.events[i])!==SYNC.ev[id])return; /* mamy własne niezapisane zmiany */
+      SYNC.ev[id]=j;if(i>=0)S.events[i]=e;else S.events.push(e)}
+    renderApp();const a=document.activeElement;if(S.openId===id&&!(a&&a.closest&&a.closest('#panelRoot')))renderPanel()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},async()=>{
+    try{await loadProfiles();const me=USERS[S.user];if(!me||me.status!=='active'){await logout(true);toast('Twój dostęp został zmieniony');return}renderApp()}catch(e){}})
+  .subscribe()}
+async function ensureProfile(u){let{data:p,error}=await SB.from('profiles').select('*').eq('id',u.id).maybeSingle();if(error)throw error;
+  if(!p){const m=u.user_metadata||{};const r=await SB.from('profiles').insert({id:u.id,name:m.name||u.email,email:u.email,phone:m.phone||'',city:m.city||'',msg:m.msg||'',req:m.req||'collab',access:m.req||'collab',color:PAL[Math.floor(Math.random()*PAL.length)]}).select().single();
+    if(r.error)throw r.error;p=r.data}
+  return p}
+async function afterAuth(u){S.user=null;ME=null;
+  if(u){ME=await ensureProfile(u);if(ME.status==='active')S.user=u.id}
+  await loadAll();
+  if(S.user){S.mode='internal';subscribe()}else{S.mode='public';if(CH){SB.removeChannel(CH);CH=null}}
+  render();
+  if(ME&&ME.status==='pending')infoModal('Zgłoszenie czeka na akceptację','Administrator musi zatwierdzić Twoje konto. Do tego czasu widzisz tylko kalendarz publiczny. Zaloguj się ponownie po akceptacji.');
+  if(ME&&ME.status==='blocked')infoModal('Dostęp zablokowany','Twoje konto zostało zablokowane przez administratora.')}
+function infoModal(t,msg){$('#modalRoot').innerHTML=`<div class="modal-scrim" data-a="mclose"></div><div class="modal"><h3>${t}</h3><p class="sub">${msg}</p><div class="mfoot"><button type="button" class="btn btn-dark" data-a="mclose">OK</button></div></div>`}
+function openLogin(){$('#modalRoot').innerHTML=`<div class="modal-scrim" data-a="mclose"></div><form class="modal" id="loginform"><h3>Zaloguj się</h3><p class="sub">Kalendarz wewnętrzny jest dostępny dla zatwierdzonych członków zespołu.</p>
+  <div class="field"><label>E-mail</label><input class="in" type="email" name="email" required autocomplete="email"></div>
+  <div class="field"><label>Hasło</label><input class="in" type="password" name="password" required autocomplete="current-password"></div>
+  <div class="gerr" id="lerr" role="alert"></div>
+  <div class="mfoot" style="justify-content:space-between;align-items:center">${S.settings.regOpen?`<button type="button" class="mlink" data-a="join">Nie masz konta? Dołącz</button>`:'<span></span>'}<button class="btn btn-dark" type="submit">Zaloguj ${ic('arrowR',15)}</button></div></form>`;
+  setTimeout(()=>{const i=$('#loginform [name=email]');if(i)i.focus()},30)}
+function busy(f,on){const b=f.querySelector('button[type=submit]');if(b){b.disabled=on;b.style.opacity=on?.6:1}}
+async function doLogin(f){const fd=new FormData(f);busy(f,true);
+  const{data,error}=await SB.auth.signInWithPassword({email:fd.get('email').trim(),password:fd.get('password')});busy(f,false);
+  if(error){$('#lerr').textContent=/invalid/i.test(error.message)?'Nieprawidłowy e-mail lub hasło':error.message;return}
+  closeModal();try{await afterAuth(data.user);if(S.user)toast(`${ic('check',14,2.6)} Zalogowano: ${esc(USERS[S.user].name)}`)}catch(e){toast('Błąd: '+esc(e.message))}}
+async function doJoin(f){const fd=new FormData(f);const v=k=>(fd.get(k)||'').trim();busy(f,true);
+  const{data,error}=await SB.auth.signUp({email:v('email'),password:fd.get('password'),options:{data:{name:v('name'),phone:v('phone'),city:v('city'),msg:v('msg'),req:fd.get('req')}}});
+  busy(f,false);
+  if(error){toast(`${ic('alert',13)} ${esc(/registered/i.test(error.message)?'Ten e-mail ma już konto — zaloguj się':error.message)}`);return}
+  if(!data.session){$('#modalRoot .modal').innerHTML=`<h3>Sprawdź skrzynkę e-mail</h3><p class="sub">Kliknij link potwierdzający, a potem zaloguj się. Zgłoszenie trafi do administratorów.</p><div class="mfoot"><button type="button" class="btn btn-dark" data-a="mclose">OK</button></div>`;return}
+  closeModal();try{await afterAuth(data.user)}catch(e){toast('Błąd: '+esc(e.message));return}
+  if(S.user)toast(`${ic('check',14,2.6)} Witaj! Jesteś pierwszą osobą, więc masz uprawnienia administratora.`)}
+async function doSignup(f){const fd=new FormData(f);const id=f.dataset.v;busy(f,true);
+  const{error}=await SB.from('signups').insert({event_id:id,name:(fd.get('name')||'').trim(),email:(fd.get('email')||'').trim()});busy(f,false);
+  if(error){toast(`${ic('alert',13)} Nie udało się zapisać: ${esc(error.message)}`);return}
+  S.reg[id]=true;try{localStorage.setItem(KEY,JSON.stringify(S.reg))}catch(e){}render();toast(`${ic('check',14,2.6)} Zapis przyjęty`)}
+async function logout(silent){try{await SB.auth.signOut()}catch(e){}S.user=null;ME=null;S.openId=null;S.pub.openId=null;S.tab='dashboard';closeModal();
+  try{await loadAll()}catch(e){}S.mode='public';render();if(!silent)toast('Wylogowano')}
+/* bez przełączania osób: usuwamy przyciski „Przełącz na…” */
+{const _ra=renderApp,_rp=renderPanel;const strip=()=>document.querySelectorAll('[data-a="asuser"]').forEach(b=>b.remove());
+  renderApp=function(){_ra();strip()};renderPanel=function(){_rp();strip()}}
+A.asuser=()=>{};
+
+/* ======================= bramka testowa i start ======================= */
+async function hashPw(p){const m='bmpl|'+p;const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function gateBox(title,body){const g=$('#gate');g.innerHTML=`<div class="gbox"><div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div></div><h2>${title}</h2>${body}</div>`;g.hidden=false}
+function showGate(){gateBox('Wejście do kalendarza',`<p>Wersja testowa. Wpisz hasło dostępu.</p><form id="gateform" autocomplete="off"><label for="gpw">Hasło</label><input class="in" id="gpw" type="password" required><div class="gerr" id="gerr" role="alert"></div><button class="btn btn-dark" type="submit">Wejdź ${ic('arrowR',15)}</button></form>`);
+  setTimeout(()=>{const i=$('#gpw');if(i)i.focus()},30);
+  $('#gateform').onsubmit=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();
+    if(await hashPw($('#gpw').value)!==TEST_GATE){$('#gerr').textContent='Nieprawidłowe hasło';$('#gpw').select();return}
+    try{sessionStorage.setItem('bmpl-gate','1')}catch(_){}$('#gate').hidden=true;$('#gate').innerHTML='';boot()}}
+async function boot(){
+  if(!window.supabase||/^TWOJ/.test(SB_URL)){gateBox('Brak połączenia z bazą','<p>Aplikacja nie ma jeszcze ustawionego adresu i klucza Supabase (SB_URL, SB_KEY w pliku index.html).</p>');return}
+  SB=supabase.createClient(SB_URL,SB_KEY);
+  gateBox('Ładowanie…','<p>Łączenie z bazą danych.</p>');
+  try{const{data:{session}}=await SB.auth.getSession();await afterAuth(session&&session.user);$('#gate').hidden=true;$('#gate').innerHTML=''}
+  catch(e){console.error(e);gateBox('Nie udało się połączyć','<p>'+esc(e.message||String(e))+'</p><button class="btn btn-dark" onclick="location.reload()">Spróbuj ponownie</button>')}}
+let gateOk=false;try{gateOk=sessionStorage.getItem('bmpl-gate')==='1'}catch(_){}
+if(TEST_GATE&&!gateOk)showGate();else boot();
 </script>
 </body>
 </html>
