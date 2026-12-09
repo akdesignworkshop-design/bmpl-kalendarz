@@ -583,14 +583,16 @@ fieldset.fs{border:0;min-width:0}
 .brand-logo-h{height:32px;width:auto;display:block}
 .bm-pl{font-family:'Josefin Sans','Plus Jakarta Sans',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.24em;color:#1A2753;font-size:11.5px;line-height:1;padding:4px 0 2px 9px;border-left:1.5px solid #3BA4C4;white-space:nowrap}
 .brand-name span{font-weight:600}
-.pub-hero{text-align:center}
-.pub-hero .pub-lead{margin-left:auto;margin-right:auto}
-.hero-mark{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
-.hero-logo{width:200px;height:auto;display:block}
-.hero-pl{display:flex;align-items:center;gap:14px;margin-top:12px;width:200px}
-.hero-pl:before,.hero-pl:after{content:'';flex:1;height:1.5px;background:#3BA4C4;opacity:.7}
-.hero-pl span{font-family:'Josefin Sans',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.34em;margin-right:-.34em;color:#1A2753;font-size:17px;line-height:1;padding-top:3px}
-@media(max-width:820px){.brand-logo-h{height:26px}.bm-pl{font-size:9.5px;letter-spacing:.2em;padding-left:7px}.bmpl-lockup{gap:7px}.hero-logo{width:150px}.hero-pl{width:150px}.hero-pl span{font-size:14px}}
+.pub .pub-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:34px;align-items:center;padding:30px 0 24px;text-align:left}
+.hero-mark{display:flex;flex-direction:column;align-items:center;padding-right:34px;border-right:1.5px solid #E5DCCB}
+.hero-logo{width:104px;height:auto;display:block}
+.hero-pl{display:flex;align-items:center;gap:8px;margin-top:7px;width:104px}
+.hero-pl:before,.hero-pl:after{content:'';flex:1;height:1.2px;background:#3BA4C4;opacity:.7}
+.hero-pl span{font-family:'Josefin Sans',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;margin-right:-.3em;color:#1A2753;font-size:10.5px;line-height:1;padding-top:2px}
+.hero-eye{font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--saffron)}
+.pub .pub-h{font-size:46px;line-height:1.02;margin-top:8px;max-width:620px}
+.pub .pub-lead{font-size:15px;margin-top:10px}
+@media(max-width:820px){.brand-logo-h{height:26px}.bm-pl{font-size:9.5px;letter-spacing:.2em;padding-left:7px}.bmpl-lockup{gap:7px}.pub .pub-hero{gap:18px;padding:20px 0 16px}.hero-mark{padding-right:18px}.hero-logo,.hero-pl{width:72px}.hero-pl span{font-size:8px}.pub .pub-h{font-size:30px}.pub .pub-lead{font-size:13.5px}.hero-eye{font-size:10px}}
 @media(max-width:520px){.mode-l{display:none}.mode button{padding:7px 10px}.brand-logo-h{height:24px}.bm-pl{font-size:8.5px;letter-spacing:.16em;padding-left:6px}.bmpl-lockup{gap:6px}.top{gap:6px}.top-right .btn.sm{padding:7px 10px}}
 .gate-sub{text-align:center;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6B6F76;margin-bottom:24px}
 .gbox h2{font-size:22px;line-height:1.2;margin:0 0 6px}
@@ -1187,7 +1189,7 @@ function publicPage(){const p=S.pub,list=pubList();const cities=[...new Set(S.ev
     up.forEach(e=>{const k=gk(e);(g[k]=g[k]||{pl:[],x:[]}).pl.push(e)});xs.forEach(e=>{const k=gk(e);(g[k]=g[k]||{pl:[],x:[]}).x.push(e)});
     body=Object.keys(g).length?Object.keys(g).sort((a,b)=>a-b).map(k=>{const o=g[k];return `<h2 class="mhead">${MF[k%12]} <small>${Math.floor(k/12)}</small></h2>${o.pl.length?`<div class="plist">${o.pl.map(pcard).join('')}</div>`:''}${o.x.length?`<div class="xlist"><div class="xhead">${ic('globe',13,2)}Międzynarodowe · bhaktimarga.org</div>${o.x.map(xrow).join('')}</div>`:''}`}).join(''):`<div class="empty" style="margin-top:20px">Brak wydarzeń dla wybranych filtrów. <button class="link" data-a="pclear">Pokaż wszystkie</button></div>`}
   else body=`<div class="toolbar" style="margin-bottom:12px"><div class="calnav" style="margin:0"><button class="iconbtn" data-a="pnav" data-v="-1">${ic('chevL')}</button><button class="iconbtn" data-a="pnav" data-v="1">${ic('chevR')}</button><h2 class="mhead" style="margin:0 0 0 10px">${MF[S.cursor.getMonth()]} <small>${S.cursor.getFullYear()}</small></h2></div></div>${monthGrid(S.cursor,list.concat(intlList(true)),true)}`;
-  return `<div class="pub"><section class="pub-hero"><div class="hero-mark"><img class="hero-logo" src="bm-logo-pionowe.png" alt="Bhakti Marga — Just Love"><div class="hero-pl"><span>Polska</span></div></div><h1 class="pub-h">Wydarzenia, <em>na które</em><br>serdecznie zapraszamy</h1><p class="pub-lead">Spotkania, warsztaty, odosobnienia i wyjazdy — w całej Polsce i online.</p></section>
+  return `<div class="pub"><section class="pub-hero"><div class="hero-mark"><img class="hero-logo" src="bm-logo-pionowe.png" alt="Bhakti Marga — Just Love"><div class="hero-pl"><span>Polska</span></div></div><div class="hero-txt"><div class="hero-eye">Kalendarz wydarzeń</div><h1 class="pub-h">Wydarzenia, <em>na które</em> serdecznie zapraszamy</h1><p class="pub-lead">Spotkania, warsztaty, odosobnienia i wyjazdy — w całej Polsce i online.</p></div></section>
   <div class="pub-bar"><div class="seg"><button class="${p.view==='list'?'on':''}" data-a="pview" data-v="list">${ic('list',14)} Lista</button><button class="${p.view==='month'?'on':''}" data-a="pview" data-v="month">Miesiąc</button></div>
    <div class="chips">${[['all','Każda forma'],['stacjonarna','Stacjonarnie'],['online','Online'],['hybrydowa','Hybrydowo']].map(([k,l])=>`<button class="chip ${p.form===k?'on':''}" data-a="pform" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="chips">${[['all','Wszystkie'],['Krajowe','Krajowe'],['Lokalne','Lokalne'],['SPN','Springen']].map(([k,l])=>`<button class="chip ${p.type===k?'on':''}" data-a="ptype" data-v="${k}">${l}</button>`).join('')}</div>
