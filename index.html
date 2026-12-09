@@ -573,6 +573,7 @@ fieldset.fs{border:0;min-width:0}
    TEST_GATE: hasło wejścia na czas testów (zapisane jako skrót SHA-256 z prefiksem "bmpl|"); ustaw null, aby wyłączyć. */
 const SB_URL='https://cqqfaohzedyaqnzfqbmw.supabase.co';
 const SB_KEY='sb_publishable_K68FULFkgXAhNvODZvaEwQ_nqlh3Ftj';
+const HASHTYPE=(location.hash.match(/type=(invite|recovery)/)||[])[1]||null;
 const TEST_GATE='f4bc1c915e983de8c8960e5116e3c1055a4a5d71f0046bebc32600405cff5ee1';
 /* ======================= icons ======================= */
 const I={
@@ -804,6 +805,7 @@ const byStart=(a,b)=>d(a.start)-d(b.start);
 function findTask(id){for(const e of S.events)for(const t of all(e))if(t.id===id)return{t,e};return{}}
 const acc=k=>USERS[k]&&USERS[k].access;
 const isAdmin=k=>!!(USERS[k]&&USERS[k].admin);
+const isOwner=k=>!!(USERS[k]&&USERS[k].owner&&USERS[k].status==='active');
 const canApprove=k=>acc(k)==='board'||isAdmin(k);
 const canEditEv=(k,e)=>e.coord===k||acc(k)==='planner'||isAdmin(k);
 const activeUsers=()=>Object.entries(USERS).filter(([k,u])=>u.status==='active');
@@ -856,7 +858,7 @@ function topbar(){const u=USERS[S.user];
   <div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div></div>
   <div class="mode" role="tablist"><button class="${S.mode==='internal'?'on':''}" data-a="mode" data-v="internal">${ic('lock',13,2)}Wewnętrzny</button><button class="${S.mode==='public'?'on':''}" data-a="mode" data-v="public">${ic('globe',13,2)}Publiczny</button></div>
   <div class="top-right">${S.mode==='internal'?`
-   <span class="user" style="cursor:default">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span></span><button class="btn btn-ghost sm" data-a="logout" title="Wyloguj">${ic('arrowR',15)}<span class="join-l">Wyloguj</span></button>
+   <span class="user" data-a="me" title="Moje dane" style="cursor:pointer">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span></span><button class="btn btn-ghost sm" data-a="logout" title="Wyloguj">${ic('arrowR',15)}<span class="join-l">Wyloguj</span></button>
    <button class="btn btn-dark" data-a="newEv" title="Nowe wydarzenie (N)">${ic('plus',17,2.2)}<span class="new-label">Nowe wydarzenie</span></button>`
    :`${S.user?`<span class="pub-note">${ic('eye',14)}Tak widzą to uczestnicy</span>`:''}${S.settings.regOpen&&!S.user?`<button class="btn btn-ghost sm" data-a="join">${ic('userPlus',15)}<span class="join-l">Dołącz do zespołu</span></button>`:''}${S.user?'':`<button class="btn btn-dark sm" data-a="login">Zaloguj</button>`}`}</div></header>`}
 function shell(){
@@ -981,23 +983,23 @@ function vReports(){const ev=S.events;const done=ev.filter(e=>e.status===5);
 
 /* ======================= settings ======================= */
 function pmCell(v){return v==='y'?`<span class="pm-y">${ic('check',14,2.6)}</span>`:v==='n'?'<span class="pm-n">–</span>':v==='r'?'<span class="pm-t">podgląd</span>':`<span class="pm-t">${v}</span>`}
-function vSettings(){const adm=isAdmin(S.user),pend=pendingUsers(),team=Object.entries(USERS).filter(([k,u])=>u.status!=='pending');
+function vSettings(){const adm=isAdmin(S.user),own=isOwner(S.user),pend=pendingUsers(),team=Object.entries(USERS).filter(([k,u])=>u.status!=='pending');
   const fa=firstWith(k=>isAdmin(k));const admins=activeUsers().filter(([k,u])=>u.admin);
   return `<div class="vh"><div><h1>Ustawienia</h1><p>Administratorzy, zespół i poziomy dostępu</p></div>${adm?`<span class="pill" style="background:#EAF2EF;color:var(--accent)"><i></i>Jesteś administratorem</span>`:''}</div>
   ${adm?'':`<div class="hint">${ic('lock',15)}<span>Konta i dostępy zmieniają tylko administratorzy. ${fa?`<button class="link" data-a="asuser" data-v="${fa}">Przełącz na: ${USERS[fa].name} ${ic('arrowR',13)}</button>`:''}</span></div>`}
   ${adm?`<section class="card set-sec"><div class="stitle">Wnioski o dostęp${pend.length?` <span class="cnt">${pend.length}</span>`:''}</div>
    ${pend.length?pend.map(([k,u])=>`<div class="req"><div class="req-main">${av(k,40)}<div class="req-txt"><b>${esc(u.name)}</b><div class="meta">${esc(u.email)}${u.phone?' · '+esc(u.phone):''}${u.city?' · '+esc(u.city):''} · ${esc(u.at||'')}</div><div class="req-role">Wnioskowana rola: <b>${ACCESS[u.req]?ACCESS[u.req].n:'—'}</b></div>${u.msg?`<p class="req-msg">„${esc(u.msg)}”</p>`:''}</div></div>
-    <div class="req-act"><label class="lbl">Przydziel dostęp</label><select class="in" id="acc-${k}">${accOpts(u.req||'collab')}</select><label class="toggle sm"><input type="checkbox" id="adm-${k}"> Nadaj uprawnienia administratora</label><div class="req-btns"><button class="btn btn-dark" data-a="uapprove" data-v="${k}">${ic('check',15,2.4)}Zatwierdź</button><button class="btn btn-ghost" data-a="ureject" data-v="${k}">Odrzuć</button></div></div></div>`).join('')
+    <div class="req-act"><label class="lbl">Przydziel dostęp</label><select class="in" id="acc-${k}">${accOpts(u.req||'collab')}</select>${own?`<label class="toggle sm"><input type="checkbox" id="adm-${k}"> Nadaj uprawnienia administratora</label>`:''}<div class="req-btns"><button class="btn btn-dark" data-a="uapprove" data-v="${k}">${ic('check',15,2.4)}Zatwierdź</button><button class="btn btn-ghost" data-a="ureject" data-v="${k}">Odrzuć</button></div></div></div>`).join('')
    :`<div class="empty">Brak nowych wniosków. Zgłoszenia przychodzą z formularza „Dołącz do zespołu” w widoku publicznym.</div>`}</section>`:''}
   <section class="card set-sec"><div class="stitle">Administratorzy · ${admins.length}</div>
-   <div class="admins">${admins.map(([k,u])=>`<span class="adm-chip">${av(k,26)}<span><b>${esc(u.name)}</b>${u.grantedBy&&USERS[u.grantedBy]?`<small>nadał(a): ${first(u.grantedBy)}${u.grantedAt?' · '+u.grantedAt:''}</small>`:'<small>administrator systemu</small>'}</span>${adm?`<button class="xbtn sm" data-a="unadmin" data-v="${k}" title="Odbierz uprawnienia administratora" aria-label="Odbierz">${ic('x',14)}</button>`:''}</span>`).join('')}
-   ${adm?`<label class="adm-add">${ic('userPlus',16)}<select class="sel" data-ch="addadmin" aria-label="Dodaj administratora"><option value="">Nadaj uprawnienia administratora…</option>${activeUsers().filter(([k,u])=>!u.admin).map(([k,u])=>`<option value="${k}">${esc(u.name)} — ${esc(ACCESS[u.access].n)}</option>`).join('')}</select></label>`:''}</div>
-   <p class="muted" style="font-size:12px;margin-top:10px">Każdy administrator może nadawać i odbierać uprawnienia administratora innym osobom. Musi pozostać co najmniej jeden administrator.</p></section>
+   <div class="admins">${admins.map(([k,u])=>`<span class="adm-chip">${av(k,26)}<span><b>${esc(u.name)}</b>${u.owner?'<small>główny administrator</small>':u.grantedBy&&USERS[u.grantedBy]?`<small>nadał(a): ${first(u.grantedBy)}${u.grantedAt?' · '+u.grantedAt:''}</small>`:'<small>administrator systemu</small>'}</span>${own&&!u.owner?`<button class="xbtn sm" data-a="unadmin" data-v="${k}" title="Odbierz uprawnienia administratora" aria-label="Odbierz">${ic('x',14)}</button>`:''}</span>`).join('')}
+   ${own?`<label class="adm-add">${ic('userPlus',16)}<select class="sel" data-ch="addadmin" aria-label="Dodaj administratora"><option value="">Nadaj uprawnienia administratora…</option>${activeUsers().filter(([k,u])=>!u.admin).map(([k,u])=>`<option value="${k}">${esc(u.name)} — ${esc(ACCESS[u.access].n)}</option>`).join('')}</select></label>`:''}</div>
+   <p class="muted" style="font-size:12px;margin-top:10px">Uprawnienia administratora nadają i odbierają tylko główni administratorzy. Administratorzy zatwierdzają nowe osoby i zarządzają zespołem. Musi pozostać co najmniej jeden administrator.</p></section>
   <section class="card set-sec"><div class="stitle">Zespół · ${team.length} ${team.length<5?'osoby':'osób'} <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:600">Administratorzy: ${admins.map(([k,u])=>first(k)).join(', ')||'—'}</span></div>
    <div class="tblwrap"><table class="tbl team"><thead><tr><th>Osoba</th><th>Poziom dostępu</th><th class="c">Administrator</th><th>Status</th><th></th></tr></thead><tbody>
    ${team.map(([k,u])=>`<tr class="${u.status==='blocked'?'blk':''}"><td><div class="who">${av(k,30)}<div><b>${esc(u.name)}</b>${k===S.user?' <span class="itag">Ty</span>':''}<div class="meta">${esc(u.email||'')}${u.city?' · '+esc(u.city):''}</div></div></div></td>
     <td>${adm?`<select class="sel" data-ch="uacc" data-v="${k}" aria-label="Poziom dostępu">${accOpts(u.access)}</select>`:esc(ACCESS[u.access].n)}</td>
-    <td class="c">${adm?`<label class="sw" title="Administrator"><input type="checkbox" data-ch="uadmin" data-v="${k}" ${u.admin?'checked':''} ${u.status==='blocked'?'disabled':''}><span></span></label>`:(u.admin?pmCell('y'):pmCell('n'))}</td>
+    <td class="c">${own&&!u.owner?`<label class="sw" title="Administrator"><input type="checkbox" data-ch="uadmin" data-v="${k}" ${u.admin?'checked':''} ${u.status==='blocked'?'disabled':''}><span></span></label>`:(u.admin?pmCell('y'):pmCell('n'))}</td>
     <td>${u.status==='blocked'?'<span class="pill" style="background:#FBE6E6;color:#B42318"><i></i>Zablokowany</span>':'<span class="pill" style="background:#E3F4EA;color:#1E8A4C"><i></i>Aktywny</span>'}</td>
     <td class="num">${adm&&k!==S.user?`<button class="txtbtn" data-a="ublock" data-v="${k}">${u.status==='blocked'?'Odblokuj':'Zablokuj'}</button>`:''}</td></tr>`).join('')}
    </tbody></table></div></section>
@@ -1015,7 +1017,7 @@ function openJoin(){if(!S.settings.regOpen){toast('Rejestracja jest obecnie zamk
   <label class="toggle consent"><input type="checkbox" name="rodo" required> Wyrażam zgodę na przetwarzanie moich danych w celu nadania dostępu do kalendarza wewnętrznego.</label>
   <div class="mfoot"><button type="button" class="btn btn-ghost" data-a="mclose">Anuluj</button><button class="btn btn-saffron" type="submit">Wyślij zgłoszenie</button></div></form>`;
   setTimeout(()=>$('#joinform [name=name]').focus(),30)}
-function setAdmin(k,on){const u=USERS[k];if(!u||!isAdmin(S.user))return false;
+function setAdmin(k,on){const u=USERS[k];if(!u||!isOwner(S.user)||u.owner)return false;
   if(!on&&!adminCount(k)){toast('Musi pozostać co najmniej jeden administrator');return false}
   u.admin=on;if(on){u.grantedBy=S.user;u.grantedAt=`${fNum(TODAY)}.${TODAY.getFullYear()}`}else{delete u.grantedBy;delete u.grantedAt}
   if(!on&&k===S.user)toast('Odebrano Ci uprawnienia administratora');else toast(`${esc(u.name)} ${on?'jest teraz administratorem':'nie jest już administratorem'}`);
@@ -1233,11 +1235,12 @@ const A={
  join:()=>openJoin(),
  unadmin:k=>setAdmin(k,false),
  gosettings:()=>{closeModal();if(!S.user){openLogin();return}S.mode='internal';S.tab='settings';S.pub.openId=null;window.scrollTo(0,0);render()},
- uapprove:k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const a=$('#acc-'+k).value,ad=$('#adm-'+k).checked;
+ uapprove:k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const a=$('#acc-'+k).value,ad=$('#adm-'+k)?$('#adm-'+k).checked:false;
    Object.assign(u,{access:a,admin:ad,...(ad?{grantedBy:S.user,grantedAt:`${fNum(TODAY)}.${TODAY.getFullYear()}`}:{}),status:'active',role:roleLabel(a,u.city),approvedBy:S.user,approvedAt:stampNow()});save();renderApp();
    toast(`${ic('check',14,2.6)} ${esc(u.name)} · ${ACCESS[a].n}${ad?' · admin':''}`)},
  ureject:k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const n=u.name;delete USERS[k];save();renderApp();toast(`Odrzucono zgłoszenie: ${esc(n)}`)},
  ublock:k=>{const u=USERS[k];if(!u||!isAdmin(S.user)||k===S.user)return;
+   if(u.owner||(u.admin&&!isOwner(S.user))){toast(u.owner?'Głównego administratora nie można zablokować':'Administratora może zablokować tylko główny administrator');return}
    if(u.status!=='blocked'&&u.admin&&!adminCount(k)){toast('Musi pozostać co najmniej jeden administrator');return}
    u.status=u.status==='blocked'?'active':'blocked';if(u.status==='blocked')u.admin=false;save();renderApp();toast(u.status==='blocked'?`${esc(u.name)} — dostęp zablokowany`:`${esc(u.name)} — dostęp przywrócony`)},
  pview:v=>{S.pub.view=v;if(v==='month')S.cursor=new Date(S.selDay.getFullYear(),S.selDay.getMonth(),1);renderApp()},
@@ -1300,7 +1303,7 @@ const isMember=()=>!!S.user;
 function profRow(u){return{name:u.name||'',email:u.email||'',phone:u.phone||'',city:u.city||'',msg:u.msg||'',req:u.req||null,access:u.access||'collab',admin:!!u.admin,status:u.status||'pending',role:u.role||'',color:u.c||null,
   granted_by:u.grantedBy||null,granted_at:u.grantedAt||null,approved_by:u.approvedBy||null,approved_at:u.approvedAt||null}}
 function fromProf(r,i){const c=r.created_at?new Date(r.created_at):null;
-  return{name:r.name,email:r.email,phone:r.phone||'',city:r.city||'',msg:r.msg||'',req:r.req,access:ACCESS[r.access]?r.access:'collab',admin:!!r.admin,status:r.status,
+  return{owner:!!r.owner,name:r.name,email:r.email,phone:r.phone||'',city:r.city||'',msg:r.msg||'',req:r.req,access:ACCESS[r.access]?r.access:'collab',admin:!!r.admin,status:r.status,
   role:r.role||roleLabel(ACCESS[r.access]?r.access:'collab',r.city),c:r.color||PAL[i%PAL.length],grantedBy:r.granted_by||undefined,grantedAt:r.granted_at||undefined,approvedBy:r.approved_by||undefined,approvedAt:r.approved_at||undefined,
   at:c?`${fNum(c)}.${c.getFullYear()}`:''}}
 function fixEv(e){e.stages=e.stages||[];e.history=e.history||[];e.risks=e.risks||[];e.budget=e.budget||{planned:0,approved:0,spent:0};return e}
@@ -1346,13 +1349,14 @@ async function afterAuth(u){S.user=null;ME=null;
   await loadAll();
   if(S.user){S.mode='internal';subscribe()}else{S.mode='public';if(CH){SB.removeChannel(CH);CH=null}}
   render();
+  if(S.user&&HASHTYPE){openMe(true)}
   if(ME&&ME.status==='pending')infoModal('Zgłoszenie czeka na akceptację','Administrator musi zatwierdzić Twoje konto. Do tego czasu widzisz tylko kalendarz publiczny. Zaloguj się ponownie po akceptacji.');
   if(ME&&ME.status==='blocked')infoModal('Dostęp zablokowany','Twoje konto zostało zablokowane przez administratora.')}
 function infoModal(t,msg){$('#modalRoot').innerHTML=`<div class="modal-scrim" data-a="mclose"></div><div class="modal"><h3>${t}</h3><p class="sub">${msg}</p><div class="mfoot"><button type="button" class="btn btn-dark" data-a="mclose">OK</button></div></div>`}
 function openLogin(){$('#modalRoot').innerHTML=`<div class="modal-scrim" data-a="mclose"></div><form class="modal" id="loginform"><h3>Zaloguj się</h3><p class="sub">Kalendarz wewnętrzny jest dostępny dla zatwierdzonych członków zespołu.</p>
   <div class="field"><label>E-mail</label><input class="in" type="email" name="email" required autocomplete="email"></div>
   <div class="field"><label>Hasło</label><input class="in" type="password" name="password" required autocomplete="current-password"></div>
-  <div class="gerr" id="lerr" role="alert"></div>
+  <div class="gerr" id="lerr" role="alert"></div><button type="button" class="mlink" data-a="forgot" style="font-size:13px">Nie pamiętasz hasła?</button>
   <div class="mfoot" style="justify-content:space-between;align-items:center">${S.settings.regOpen?`<button type="button" class="mlink" data-a="join">Nie masz konta? Dołącz</button>`:'<span></span>'}<button class="btn btn-dark" type="submit">Zaloguj ${ic('arrowR',15)}</button></div></form>`;
   setTimeout(()=>{const i=$('#loginform [name=email]');if(i)i.focus()},30)}
 function busy(f,on){const b=f.querySelector('button[type=submit]');if(b){b.disabled=on;b.style.opacity=on?.6:1}}
@@ -1378,6 +1382,26 @@ async function logout(silent){try{await SB.auth.signOut()}catch(e){}S.user=null;
   renderApp=function(){_ra();strip()};renderPanel=function(){_rp();strip()}}
 A.asuser=()=>{};
 
+
+
+/* ======================= moje dane, hasło ======================= */
+function openMe(force){const u=USERS[S.user];if(!u)return;
+  $('#modalRoot').innerHTML=`${force?'<div class="modal-scrim"></div>':'<div class="modal-scrim" data-a="mclose"></div>'}<form class="modal" id="meform"><h3>${force?'Witaj! Uzupełnij swoje dane':'Moje dane'}</h3><p class="sub">${force?'Ustaw hasło, którym będziesz się logować, i wpisz swoje dane.':esc(u.email)}</p>
+  <div class="field"><label>Imię i nazwisko</label><input class="in" name="name" required value="${esc(u.name===u.email?'':u.name)}" autocomplete="name"></div>
+  <div class="fgrid"><div class="field"><label>Telefon <span class="muted">(opcjonalnie)</span></label><input class="in" type="tel" name="phone" value="${esc(u.phone||'')}"></div><div class="field"><label>Miejscowość / ośrodek</label><input class="in" name="city" value="${esc(u.city||'')}"></div></div>
+  <div class="field"><label>${force?'Hasło':'Nowe hasło'} <span class="muted">(${force?'min. 8 znaków':'zostaw puste, by nie zmieniać'})</span></label><input class="in" type="password" name="password" ${force?'required':''} minlength="8" autocomplete="new-password"></div>
+  <div class="mfoot">${force?'':'<button type="button" class="btn btn-ghost" data-a="mclose">Anuluj</button>'}<button class="btn btn-dark" type="submit">Zapisz</button></div></form>`;
+  setTimeout(()=>{const i=$('#meform [name=name]');if(i)i.focus()},30)}
+async function doMe(f){const fd=new FormData(f),u=USERS[S.user];const pw=fd.get('password');busy(f,true);
+  if(pw){const{error}=await SB.auth.updateUser({password:pw});if(error){busy(f,false);toast(`${ic('alert',13)} ${esc(error.message)}`);return}}
+  u.name=(fd.get('name')||'').trim()||u.name;u.phone=(fd.get('phone')||'').trim();u.city=(fd.get('city')||'').trim();
+  if(!u.admin||u.owner)u.role=u.owner?'Główny administrator':u.role;
+  busy(f,false);closeModal();save();render();toast(`${ic('check',14,2.6)} Zapisano${pw?' · hasło ustawione':''}`)}
+A.me=()=>openMe(false);
+A.forgot=async()=>{const em=(($('#loginform [name=email]')||{}).value||'').trim();if(!em){$('#lerr').textContent='Wpisz najpierw swój e-mail';return}
+  const{error}=await SB.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+  $('#lerr').textContent='';toast(error?`${ic('alert',13)} ${esc(error.message)}`:'Jeśli konto istnieje, wysłaliśmy link do ustawienia nowego hasła')};
+document.addEventListener('submit',ev=>{if(ev.target.id==='meform'){ev.preventDefault();doMe(ev.target)}});
 /* ======================= bramka testowa i start ======================= */
 async function hashPw(p){const m='bmpl|'+p;const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function gateBox(title,body){const g=$('#gate');g.innerHTML=`<div class="gbox"><div class="brand"><div class="brand-mark">${ic('cal',16,2)}</div><div class="brand-name">BMPL<span> · Kalendarz</span></div></div><h2>${title}</h2>${body}</div>`;g.hidden=false}
