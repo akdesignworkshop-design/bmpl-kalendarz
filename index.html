@@ -296,6 +296,8 @@ button.kpi:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
 .xbtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--ink2);flex:none}
 .xbtn:hover{background:#F0F0EB}
 .txtbtn{font-size:12.5px;font-weight:650;color:var(--muted);padding:6px 10px;border-radius:9px}
+.txtbtn.danger{color:#B42318}.txtbtn.danger:hover{background:#FBE6E6}
+.btn-danger{background:#B42318;color:#fff}.btn-danger:hover{background:#912018}
 .txtbtn:hover{background:#F3F3EE;color:var(--danger)}
 
 .note{font-size:12.5px;color:var(--ink2);background:#F6F6F2;border-radius:11px;padding:10px 12px;margin-bottom:16px;display:flex;gap:8px;align-items:flex-start}
@@ -1067,7 +1069,7 @@ function vSettings(){const adm=isAdmin(S.user),own=isOwner(S.user),pend=pendingU
     <td>${adm?`<select class="sel" data-ch="uacc" data-v="${k}" aria-label="Poziom dostępu">${accOpts(u.access)}</select>`:esc(ACCESS[u.access].n)}</td>
     <td class="c">${own&&!u.owner&&!u.prot?`<label class="sw" title="Administrator"><input type="checkbox" data-ch="uadmin" data-v="${k}" ${u.admin?'checked':''} ${u.status==='blocked'?'disabled':''}><span></span></label>`:(u.admin?pmCell('y'):pmCell('n'))}</td>
     <td>${u.status==='blocked'?'<span class="pill" style="background:#FBE6E6;color:#B42318"><i></i>Zablokowany</span>':'<span class="pill" style="background:#E3F4EA;color:#1E8A4C"><i></i>Aktywny</span>'}</td>
-    <td class="num">${adm&&k!==S.user&&!u.prot&&!(u.owner&&!own)?`<button class="txtbtn" data-a="ublock" data-v="${k}">${u.status==='blocked'?'Odblokuj':'Zablokuj'}</button>`:''}</td></tr>`).join('')}
+    <td class="num">${adm&&k!==S.user&&!u.prot&&!(u.owner&&!own)?`<button class="txtbtn" data-a="ublock" data-v="${k}">${u.status==='blocked'?'Odblokuj':'Zablokuj'}</button>${u.status==='blocked'&&!u.owner&&(!u.admin||own)?`<button class="txtbtn danger" data-a="udelask" data-v="${k}">Usuń konto</button>`:''}`:''}</td></tr>`).join('')}
    </tbody></table></div></section>
   ${adm?`<section class="card set-sec"><div class="stitle">Rejestracja nowych osób</div><label class="toggle"><input type="checkbox" data-ch="regopen" ${S.settings.regOpen?'checked':''}> Formularz „Dołącz do zespołu” dostępny w widoku publicznym</label><p class="muted" style="font-size:12.5px;margin-top:4px">Każde zgłoszenie wymaga akceptacji administratora. Do tego czasu osoba nie widzi kalendarza wewnętrznego.</p></section>`:''}
   <section class="card set-sec"><div class="stitle">Poziomy dostępu</div><div class="tblwrap"><table class="tbl pm"><thead><tr><th>Poziom</th>${PCOLS.map(c=>`<th class="c">${c}</th>`).join('')}</tr></thead><tbody>
@@ -1306,7 +1308,10 @@ const A={
  uapprove:k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const a=$('#acc-'+k).value,ad=$('#adm-'+k)?$('#adm-'+k).checked:false;
    Object.assign(u,{access:a,admin:ad,...(ad?{grantedBy:S.user,grantedAt:`${fNum(TODAY)}.${TODAY.getFullYear()}`}:{}),status:'active',role:roleLabel(a,u.city),approvedBy:S.user,approvedAt:stampNow()});save();renderApp();
    toast(`${ic('check',14,2.6)} ${esc(u.name)} · ${ACCESS[a].n}${ad?' · admin':''}`)},
- ureject:k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const n=u.name;delete USERS[k];save();renderApp();toast(`Odrzucono zgłoszenie: ${esc(n)}`)},
+ ureject:async k=>{const u=USERS[k];if(!u||!isAdmin(S.user))return;const n=u.name;if(!await delAccount(k))return;toast(`Odrzucono zgłoszenie: ${esc(n)}`)},
+ udelask:k=>{const u=USERS[k];if(!u||!isAdmin(S.user)||u.prot||u.owner||k===S.user)return;
+  $('#modalRoot').innerHTML=`<div class="modal-scrim" data-a="mclose"></div><div class="modal"><h3>Usunąć konto?</h3><p class="sub"><b>${esc(u.name)}</b> (${esc(u.email||'')}) zostanie trwale usunięty: dane logowania i profil znikną z aplikacji. Tej operacji nie da się cofnąć. Z tego samego adresu e-mail można później założyć nowe konto.</p><div class="mfoot"><button type="button" class="btn btn-ghost" data-a="mclose">Anuluj</button><button type="button" class="btn btn-danger" data-a="udel" data-v="${k}">Usuń trwale</button></div></div>`},
+ udel:async(k,t)=>{const u=USERS[k];if(!u)return closeModal();const n=u.name;t.disabled=true;if(await delAccount(k)){closeModal();toast(`Konto usunięte: ${esc(n)}`)}else t.disabled=false},
  ublock:k=>{const u=USERS[k];if(!u||!isAdmin(S.user)||k===S.user)return;
    if(u.prot||(u.owner&&!isOwner(S.user))||(u.admin&&!isOwner(S.user))){toast(u.prot||u.owner?'Głównego administratora nie można zablokować':'Administratora może zablokować tylko główny administrator');return}
    if(u.status!=='blocked'&&u.admin&&!adminCount(k)){toast('Musi pozostać co najmniej jeden administrator');return}
@@ -1390,6 +1395,9 @@ async function loadAll(){
   else{setUsers({});const{data,error}=await SB.from('public_events').select('id,data');if(error)throw error;S.events=data.map(r=>fixEv(r.data))}}
 function syncErr(err){console.error(err);toast(`${ic('alert',13)} Nie udało się zapisać: ${esc(err.message||err)}`);clearTimeout(syncT);setTimeout(()=>loadAll().then(render).catch(()=>{}),800)}
 let pushing=false;
+async function delAccount(k){if(!SB)return false;const{error}=await SB.rpc('admin_delete_user',{target:k});
+  if(error){toast(`${ic('alert',13)} Nie udało się usunąć: ${esc(error.message||error)}`);return false}
+  delete SYNC.us[k];delete USERS[k];renderApp();return true}
 async function pushChanges(){if(!SB||!isMember())return;if(pushing){clearTimeout(syncT);syncT=setTimeout(pushChanges,300);return}pushing=true;
  try{
   for(const e of S.events){const j=JSON.stringify(e);if(SYNC.ev[e.id]===j)continue;SYNC.ev[e.id]=j;
