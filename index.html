@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Josefin+Sans:wght@400;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#F5F5F1;--surface:#fff;--ink:#14161A;--ink2:#3A3E45;--muted:#7A7E86;--line:#E4E4DE;--line2:#ECECE7;
@@ -464,6 +464,10 @@ body.public .cell.sel{background:#FBF3E8}
 .pm .meta{font-size:11.5px;margin-top:1px}
 .pm-y{color:#1E8A4C;display:inline-grid}.pm-n{color:#C3C5C9}.pm-t{font-size:11.5px;font-weight:650;color:var(--ink2);background:#F1F1EC;border-radius:6px;padding:1px 7px;white-space:nowrap}
 .admrow td{background:#F3F8F6}
+.pm-sel{appearance:none;-webkit-appearance:none;border:1px dashed transparent;border-radius:7px;padding:3px 8px;font:inherit;font-size:11.5px;font-weight:650;cursor:pointer;text-align:center;text-align-last:center;max-width:120px}
+.pm-sel:hover,.pm-sel:focus{border-color:#9AA3B5;outline:none;background-color:#fff}
+.pm-sel.pm-y{color:#1E8A4C;background:#EAF5EE}.pm-sel.pm-n{color:#9A9EA6;background:transparent}.pm-sel.pm-t{color:var(--ink2);background:#F1F1EC}
+.pm-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 .admins{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .adm-chip{display:inline-flex;align-items:center;gap:9px;background:#F3F8F6;border:1px solid #DCEBE5;border-radius:12px;padding:6px 6px 6px 8px}
 .adm-chip b{font-size:13px;display:block;line-height:1.2}.adm-chip small{font-size:11px;color:var(--muted)}
@@ -557,7 +561,22 @@ fieldset.fs{border:0;min-width:0}
 .gbox .brand{margin-bottom:22px}
 @media (max-width:820px){.top [data-a="logout"]{display:none}}
 .brand-logo{width:34px;height:34px;flex:none;display:block}
-.gate-logo{display:block;width:min(260px,80%);height:auto;margin:0 auto 6px}
+.gate-lockup{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 8px}
+.gate-logo{display:block;width:min(220px,60vw);height:auto}
+.gate-lockup .bm-pl{font-size:13px;padding-left:12px}
+.bmpl-lockup{display:flex;align-items:center;gap:9px;flex:none}
+.brand-logo-h{height:32px;width:auto;display:block}
+.bm-pl{font-family:'Josefin Sans','Plus Jakarta Sans',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.24em;color:#1A2753;font-size:11.5px;line-height:1;padding:4px 0 2px 9px;border-left:1.5px solid #3BA4C4;white-space:nowrap}
+.brand-name span{font-weight:600}
+.pub-hero{text-align:center}
+.pub-hero .pub-lead{margin-left:auto;margin-right:auto}
+.hero-mark{display:flex;flex-direction:column;align-items:center;margin-bottom:30px}
+.hero-logo{width:200px;height:auto;display:block}
+.hero-pl{display:flex;align-items:center;gap:14px;margin-top:12px;width:200px}
+.hero-pl:before,.hero-pl:after{content:'';flex:1;height:1.5px;background:#3BA4C4;opacity:.7}
+.hero-pl span{font-family:'Josefin Sans',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.34em;margin-right:-.34em;color:#1A2753;font-size:17px;line-height:1;padding-top:3px}
+@media(max-width:820px){.brand-logo-h{height:26px}.bm-pl{font-size:9.5px;letter-spacing:.2em;padding-left:7px}.bmpl-lockup{gap:7px}.hero-logo{width:150px}.hero-pl{width:150px}.hero-pl span{font-size:14px}}
+@media(max-width:520px){.mode-l{display:none}.mode button{padding:7px 10px}.brand-logo-h{height:24px}.bm-pl{font-size:8.5px;letter-spacing:.16em;padding-left:6px}.bmpl-lockup{gap:6px}.top{gap:6px}.top-right .btn.sm{padding:7px 10px}}
 .gate-sub{text-align:center;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6B6F76;margin-bottom:24px}
 .gbox h2{font-size:22px;line-height:1.2;margin:0 0 6px}
 .gbox p{margin:0 0 18px;color:#5A5E66;font-size:14px}
@@ -664,7 +683,12 @@ const ACCESS={
  viewer:{n:'Tylko podgląd',d:'Odczyt kalendarza wewnętrznego'}
 };
 const PCOLS=['Kalendarz wewn.','Edycja wydarzeń','Zatwierdzanie','Budżet','Komunikacja','Własne zadania','Ustawienia i konta'];
-const PM={board:['y','n','y','r','r','y','n'],planner:['y','y','n','r','r','y','n'],coord:['y','własne','n','r','r','y','n'],consult:['y','n','konsultacje','n','n','y','n'],finance:['y','n','budżet','y','n','y','n'],comms:['y','n','n','n','y','y','n'],local:['y','n','n','n','lokalna','y','n'],collab:['przypisane','n','n','n','n','y','n'],viewer:['y','n','n','n','n','n','n']};
+const PM_DEF={board:['y','n','y','r','r','y','n'],planner:['y','y','n','r','r','y','n'],coord:['y','własne','n','r','r','y','n'],consult:['y','n','konsultacje','n','n','y','n'],finance:['y','n','budżet','y','n','y','n'],comms:['y','n','n','n','y','y','n'],local:['y','n','n','n','lokalna','y','n'],collab:['przypisane','n','n','n','n','y','n'],viewer:['y','n','n','n','n','n','n']};
+/* wartości do wyboru w każdej kolumnie tabeli uprawnień (ostatnia kolumna zablokowana — konta zarządza tylko administrator) */
+const PM_OPT=[['y','przypisane'],['y','własne','n'],['y','konsultacje','budżet','n'],['y','r','n'],['y','lokalna','r','n'],['y','n'],null];
+const PM_LBL={y:'✓ tak',n:'– brak',r:'podgląd'};
+const curPM=()=>{const m=S.settings&&S.settings.pm,o={};for(const k in PM_DEF)o[k]=(m&&Array.isArray(m[k])&&m[k].length===PM_DEF[k].length)?m[k]:PM_DEF[k];return o};
+const pmv=(k,c)=>{const a=acc(k);return a&&curPM()[a]?curPM()[a][c]:'n'};
 const PAL=['#0369A1','#4D7C0F','#9D174D','#B45309','#1D4ED8','#047857','#6D28D9','#A16207','#BE123C'];
 const accOpts=sel=>Object.entries(ACCESS).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v.n}</option>`).join('');
 const roleLabel=(a,city)=>ACCESS[a].n+(city?' · '+city:'');
@@ -789,7 +813,7 @@ const S={
   calView:'month',cursor:new Date(TODAY.getFullYear(),TODAY.getMonth(),1),selDay:new Date(TODAY),
   f:{type:'all',status:[],coord:'all',q:''},
   events:[],reg:saved.reg,
-  users:{},settings:{regOpen:true},
+  users:{},settings:{regOpen:true,pm:null},
   openId:null,ptab:'stages',stageOpen:{},
   pub:{view:'list',form:'all',type:'all',city:'all',openId:null,focusReg:false},
   shownKey:null
@@ -813,18 +837,22 @@ function findTask(id){for(const e of S.events)for(const t of all(e))if(t.id===id
 const acc=k=>USERS[k]&&USERS[k].access;
 const isAdmin=k=>!!(USERS[k]&&USERS[k].admin);
 const isOwner=k=>!!(USERS[k]&&USERS[k].owner&&USERS[k].status==='active');
-const canApprove=k=>acc(k)==='board'||isAdmin(k);
-const canEditEv=(k,e)=>e.coord===k||acc(k)==='planner'||isAdmin(k);
+const canApprove=k=>isAdmin(k)||pmv(k,2)==='y';
+const canEditEv=(k,e)=>isAdmin(k)||pmv(k,1)==='y'||(e.coord===k&&pmv(k,1)!=='n');
+const canBudget=(k,e)=>isAdmin(k)||pmv(k,3)==='y'||canEditEv(k,e);
+const canComms=(k,e)=>isAdmin(k)||pmv(k,4)==='y'||(pmv(k,4)==='lokalna'&&e.form!=='online'&&!!USERS[k].city&&(e.city||'').toLowerCase()===USERS[k].city.toLowerCase());
+const seesAll=k=>isAdmin(k)||pmv(k,0)==='y';
+const involved=(k,e)=>e.coord===k||all(e).some(t=>t.owner===k);
 const activeUsers=()=>Object.entries(USERS).filter(([k,u])=>u.status==='active');
 const firstWith=f=>{const x=activeUsers().find(([k,u])=>f(k,u));return x?x[0]:null};
 const pendingUsers=()=>Object.entries(USERS).filter(([k,u])=>u.status==='pending');
-const canTick=(t,e)=>!e.cancelled&&acc(S.user)!=='viewer'&&(t.owner===S.user||(t.kind==='task'&&e.coord===S.user));
+const canTick=(t,e)=>!e.cancelled&&(pmv(S.user,5)==='y'||isAdmin(S.user))&&(t.owner===S.user||(t.kind==='task'&&e.coord===S.user));
 const log=(e,text,who=S.user)=>e.history.unshift({at:stampNow(),who,text});
 function missingPublic(e){const m=[];if(!e.name)m.push('nazwa');if(!e.start)m.push('termin');if(!e.desc||!e.desc.trim())m.push('opis publiczny');if(e.form!=='online'&&!(e.place||'').trim())m.push('miejsce');return m}
 function eventsOn(t,list){const x=iso(t);return list.filter(e=>e.start<=x&&x<=(e.end||e.start))}
 function myTasks(){return S.events.filter(e=>!e.cancelled&&e.status<5).flatMap(e=>all(e).filter(t=>t.owner===S.user).map(t=>({t,e}))).sort((a,b)=>a.t.due.localeCompare(b.t.due))}
 function filtered(){const f=S.f,q=f.q.trim().toLowerCase();return S.events.filter(e=>
-  (f.type==='all'||e.type===f.type)&&(!f.status.length||f.status.includes(e.cancelled?-1:e.status))&&
+  (!S.user||seesAll(S.user)||involved(S.user,e))&&(f.type==='all'||e.type===f.type)&&(!f.status.length||f.status.includes(e.cancelled?-1:e.status))&&
   (f.coord==='all'||e.coord===f.coord)&&(!q||(e.name+' '+e.city+' '+e.place).toLowerCase().includes(q)))}
 
 /* ======================= components ======================= */
@@ -862,8 +890,8 @@ const NAV=[['dashboard','Pulpit','home','Pulpit'],['calendar','Kalendarz','cal',
 function badge(k){if(k==='tasks')return myTasks().filter(x=>!x.t.done).length;if(k==='approvals')return S.events.filter(e=>e.status===1&&!e.cancelled).length;if(k==='settings')return isAdmin(S.user)?pendingUsers().length:0;return 0}
 function topbar(){const u=USERS[S.user];
   return `<header class="top">
-  <div class="brand"><img class="brand-logo" src="bm-emblem-128.png" alt="Bhakti Marga"><div class="brand-name">BMPL<span> · Kalendarz</span></div></div>
-  <div class="mode" role="tablist"><button class="${S.mode==='internal'?'on':''}" data-a="mode" data-v="internal">${ic('lock',13,2)}Wewnętrzny</button><button class="${S.mode==='public'?'on':''}" data-a="mode" data-v="public">${ic('globe',13,2)}Publiczny</button></div>
+  <div class="brand"><span class="bmpl-lockup"><img class="brand-logo-h" src="bm-logo-poziome.png" alt="Bhakti Marga — Just Love"><span class="bm-pl">Polska</span></span><div class="brand-name"><span>Kalendarz</span></div></div>
+  <div class="mode" role="tablist"><button class="${S.mode==='internal'?'on':''}" data-a="mode" data-v="internal">${ic('lock',13,2)}<span class="mode-l">Wewnętrzny</span></button><button class="${S.mode==='public'?'on':''}" data-a="mode" data-v="public">${ic('globe',13,2)}<span class="mode-l">Publiczny</span></button></div>
   <div class="top-right">${S.mode==='internal'?`
    <span class="user" data-a="me" title="Moje dane" style="cursor:pointer">${av(S.user,32)}<span class="uname"><b>${u.name}</b><small>${u.role}${u.admin?' · admin':''}</small></span></span><button class="btn btn-ghost sm" data-a="logout" title="Wyloguj">${ic('arrowR',15)}<span class="join-l">Wyloguj</span></button>
    <button class="btn btn-dark" data-a="newEv" title="Nowe wydarzenie (N)">${ic('plus',17,2.2)}<span class="new-label">Nowe wydarzenie</span></button>`
@@ -960,9 +988,9 @@ function vTasks(){const mine=myTasks();const wk=iso(addD(TODAY,7));
 
 function vAppr(){const pend=S.events.filter(e=>e.status===1&&!e.cancelled).sort(byStart);
   const myDec=S.events.filter(e=>!e.cancelled).flatMap(e=>all(e).filter(t=>t.kind==='decision'&&t.owner===S.user&&!t.decision&&t.key!=='board').map(t=>({t,e})));
-  const isBoard=canApprove(S.user),bu=firstWith(k=>acc(k)==='board');
+  const isBoard=canApprove(S.user),bu=firstWith(k=>!isAdmin(k)&&pmv(k,2)==='y');
   return `<div class="vh"><div><h1>Do zatwierdzenia</h1><p>Zatwierdzenie automatycznie publikuje wydarzenie w kalendarzu publicznym.</p></div></div>
-  ${!isBoard&&pend.length?`<div class="hint">${ic('lock',15)}<span>Zatwierdza board lub administrator. ${bu?`<button class="link" data-a="asuser" data-v="${bu}">Przełącz na: ${USERS[bu].name} ${ic('arrowR',13)}</button>`:''}</span></div>`:''}
+  ${!isBoard&&pend.length?`<div class="hint">${ic('lock',15)}<span>Zatwierdza osoba z prawem „Zatwierdzanie” lub administrator. ${bu?`<button class="link" data-a="asuser" data-v="${bu}">Przełącz na: ${USERS[bu].name} ${ic('arrowR',13)}</button>`:''}</span></div>`:''}
   ${pend.length?pend.map(e=>{const miss=missingPublic(e),cons=all(e).filter(t=>t.kind==='decision'&&t.key!=='board'),fix=cons.filter(t=>t.decision==='fix');
    return `<article class="appr"><div><div class="p-row">${pill(e)}<span class="typetag">${e.type}</span></div><h3>${esc(e.name)}</h3>
     <div class="meta">${ic('cal',13)}${fRange(e)} · ${ic('pin',13)}${esc(e.form==='online'?'Online':e.city)} · ${av(e.coord,18)}${USERS[e.coord].name} · budżet ${pln(e.budget.planned)}</div>
@@ -989,6 +1017,7 @@ function vReports(){const ev=S.events;const done=ev.filter(e=>e.status===5);
   <section class="card"><div class="stitle">Postęp przygotowań</div>${act.map(e=>{const p=prog(e);return `<div class="prow" data-a="open" data-v="${e.id}"><span class="nm">${esc(e.name)}</span><div class="bar" style="--sc:${st(e).c}"><b style="width:${p}%"></b></div><b style="font-size:12.5px;text-align:right">${p}%</b></div>`}).join('')}</section></div>`}
 
 /* ======================= settings ======================= */
+function pmSel(k,c,v){const o=PM_OPT[c].includes(v)?PM_OPT[c]:[v,...PM_OPT[c]];return `<select class="pm-sel pm-${v==='y'?'y':v==='n'?'n':'t'}" data-ch="pm" data-v="${k}:${c}" title="${ACCESS[k].n} · ${PCOLS[c]}">${o.map(x=>`<option value="${x}" ${x===v?'selected':''}>${PM_LBL[x]||x}</option>`).join('')}</select>`}
 function pmCell(v){return v==='y'?`<span class="pm-y">${ic('check',14,2.6)}</span>`:v==='n'?'<span class="pm-n">–</span>':v==='r'?'<span class="pm-t">podgląd</span>':`<span class="pm-t">${v}</span>`}
 function vSettings(){const adm=isAdmin(S.user),own=isOwner(S.user),pend=pendingUsers(),team=Object.entries(USERS).filter(([k,u])=>u.status!=='pending');
   const fa=firstWith(k=>isAdmin(k));const admins=activeUsers().filter(([k,u])=>u.admin);
@@ -1013,8 +1042,8 @@ function vSettings(){const adm=isAdmin(S.user),own=isOwner(S.user),pend=pendingU
   ${adm?`<section class="card set-sec"><div class="stitle">Rejestracja nowych osób</div><label class="toggle"><input type="checkbox" data-ch="regopen" ${S.settings.regOpen?'checked':''}> Formularz „Dołącz do zespołu” dostępny w widoku publicznym</label><p class="muted" style="font-size:12.5px;margin-top:4px">Każde zgłoszenie wymaga akceptacji administratora. Do tego czasu osoba nie widzi kalendarza wewnętrznego.</p></section>`:''}
   <section class="card set-sec"><div class="stitle">Poziomy dostępu</div><div class="tblwrap"><table class="tbl pm"><thead><tr><th>Poziom</th>${PCOLS.map(c=>`<th class="c">${c}</th>`).join('')}</tr></thead><tbody>
    <tr class="admrow"><td><b>Administrator</b><div class="meta">Dodatkowa flaga do dowolnego poziomu</div></td>${PCOLS.map(()=>`<td class="c">${pmCell('y')}</td>`).join('')}</tr>
-   ${Object.entries(ACCESS).map(([k,a])=>`<tr><td><b>${a.n}</b><div class="meta">${a.d}</div></td>${PM[k].map(v=>`<td class="c">${pmCell(v)}</td>`).join('')}</tr>`).join('')}
-  </tbody></table></div><p class="muted" style="font-size:12px;margin-top:10px">Formalne zgody i konsultacje zawsze oznacza wyłącznie osoba przypisana do zadania — niezależnie od poziomu dostępu.</p></section>`}
+   ${Object.entries(ACCESS).map(([k,a])=>`<tr><td><b>${a.n}</b><div class="meta">${a.d}</div></td>${curPM()[k].map((v,c)=>`<td class="c">${adm&&PM_OPT[c]?pmSel(k,c,v):pmCell(v)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>${adm?`<div class="pm-foot"><p class="muted" style="font-size:12px">Kliknij komórkę i wybierz wartość — zmiana działa od razu u wszystkich. „Ustawienia i konta” oraz wiersz Administratora są stałe.</p>${JSON.stringify(curPM())!==JSON.stringify(PM_DEF)?`<button class="btn btn-ghost sm" data-a="pmreset">Przywróć domyślne</button>`:''}</div>`:''}<p class="muted" style="font-size:12px;margin-top:10px">Formalne zgody i konsultacje zawsze oznacza wyłącznie osoba przypisana do zadania — niezależnie od poziomu dostępu.</p></section>`}
 function openJoin(){if(!S.settings.regOpen){toast('Rejestracja jest obecnie zamknięta');return}
   $('#modalRoot').innerHTML=`<div class="modal-scrim" data-a="mclose"></div><form class="modal" id="joinform"><h3>Dołącz do zespołu</h3><p class="sub">Podaj swoje dane i wybierz, w czym chcesz pomagać. Administrator zatwierdzi zgłoszenie i nada odpowiedni dostęp.</p>
   <div class="field"><label>Imię duchowe</label><input class="in" name="name" required autocomplete="off"></div>
@@ -1039,7 +1068,7 @@ function nextStep(e){
    case 0:return{label:'Wyślij do zatwierdzenia',ok:coordOk,need:`${cn} (koordynator), planista lub administrator`,sw:e.coord,block:miss.length?`Uzupełnij: ${miss.join(', ')}`:'',fix:'info',hint:'Board otrzyma wniosek do akceptacji.'};
    case 1:{const fx=all(e).filter(t=>t.decision==='fix');return{label:'Zatwierdź do realizacji',ok:canApprove,need:'board lub administrator',sw:firstWith(k=>acc(k)==='board'),block:miss.length?`Uzupełnij: ${miss.join(', ')}`:fx.length?'Konsultacja wymaga poprawek':'',fix:miss.length?'info':'approvals',hint:'Po zatwierdzeniu wydarzenie automatycznie pojawi się publicznie.',alt:{label:'Do poprawek',a:'reject'}}}
    case 2:return{label:'Rozpocznij przygotowania',ok:coordOk,need:`${cn} (koordynator)`,sw:e.coord,hint:'Wydarzenie jest już widoczne publicznie.'};
-   case 3:{const t=all(e).filter(t=>(t.key==='telegram'||t.key==='social')&&!t.done);return{label:'Oznacz jako opublikowane',ok:k=>coordOk(k)||acc(k)==='comms',need:'koordynator lub komunikacja',sw:e.coord,block:t.length?`Najpierw: ${t.map(x=>x.title.split(' — ')[0]).join(', ')}`:'',fix:'comms',hint:'Telegram i social media potwierdzone.'}}
+   case 3:{const t=all(e).filter(t=>(t.key==='telegram'||t.key==='social')&&!t.done);return{label:'Oznacz jako opublikowane',ok:k=>coordOk(k)||canComms(k,e),need:'koordynator lub komunikacja',sw:e.coord,block:t.length?`Najpierw: ${t.map(x=>x.title.split(' — ')[0]).join(', ')}`:'',fix:'comms',hint:'Telegram i social media potwierdzone.'}}
    case 4:return{label:'Zamknij jako zrealizowane',ok:coordOk,need:`${cn} (koordynator)`,sw:e.coord,block:endD(e)>=TODAY?`Wydarzenie odbędzie się ${fShort(d(e.start))}`:'',hint:'Podsumowanie i rozliczenie.'};
    default:return{done:true,msg:`Wydarzenie zrealizowane${e.participants?` · ${e.participants} uczestników`:''}.`};
   }}
@@ -1108,7 +1137,7 @@ const PBODY={
   return Object.entries(by).map(([k,ts])=>`<div class="group-h">${av(k,24)}${USERS[k].name}<span class="c">${USERS[k].role} · ${ts.filter(t=>t.done).length}/${ts.length}</span></div>${ts.map(t=>taskRow(t,e,{owner:false})).join('')}`).join('')},
  approvals:e=>{const ts=all(e).filter(t=>t.kind==='decision');
   return `<div class="note">${ic('lock',15)}<span>Koordynator widzi postęp, ale nie może samodzielnie potwierdzić zgody boardu ani konsultacji innych osób. Zgoda boardu: <b>wymagana</b>.</span></div>${ts.map(t=>taskRow(t,e)).join('')}`},
- budget:e=>{const b=e.budget,fin=acc(S.user)==='finance',ed=fin||canEditEv(S.user,e),fu=firstWith(k=>acc(k)==='finance');
+ budget:e=>{if(!isAdmin(S.user)&&pmv(S.user,3)==='n'&&!canEditEv(S.user,e))return `<div class="empty">${ic('lock',15)} Twój poziom dostępu nie obejmuje budżetu</div>`;const b=e.budget,fin=pmv(S.user,3)==='y',ed=canBudget(S.user,e),fu=firstWith(k=>!isAdmin(k)&&pmv(k,3)==='y');
   return `<div class="bsum" id="bsum">${bsum(e)}</div><div class="fgrid">
    <div class="field"><label>Budżet planowany <span class="itag">wewnętrzne</span></label><input class="in" type="number" min="0" step="100" data-ch="budget" data-v="planned" value="${b.planned}" ${ed?'':'disabled'}></div>
    <div class="field"><label>Budżet zatwierdzony ${fin?'':ic('lock',12)}</label><input class="in" type="number" min="0" step="100" data-ch="budget" data-v="approved" value="${b.approved}" ${fin?'':'disabled'} title="${fin?'':'Zatwierdza osoba ds. finansów'}"></div>
@@ -1142,7 +1171,7 @@ function publicPage(){const p=S.pub,list=pubList();const cities=[...new Set(S.ev
   if(p.view==='list'){const up=list.filter(e=>endD(e)>=TODAY).sort(byStart);const g={};up.forEach(e=>{const a=d(e.start),k=a.getFullYear()*12+a.getMonth();(g[k]=g[k]||[]).push(e)});
     body=Object.keys(g).length?Object.entries(g).map(([k,es])=>`<h2 class="mhead">${MF[k%12]} <small>${Math.floor(k/12)}</small></h2><div class="plist">${es.map(pcard).join('')}</div>`).join(''):`<div class="empty" style="margin-top:20px">Brak wydarzeń dla wybranych filtrów. <button class="link" data-a="pclear">Pokaż wszystkie</button></div>`}
   else body=`<div class="toolbar" style="margin-bottom:12px"><div class="calnav" style="margin:0"><button class="iconbtn" data-a="pnav" data-v="-1">${ic('chevL')}</button><button class="iconbtn" data-a="pnav" data-v="1">${ic('chevR')}</button><h2 class="mhead" style="margin:0 0 0 10px">${MF[S.cursor.getMonth()]} <small>${S.cursor.getFullYear()}</small></h2></div></div>${monthGrid(S.cursor,list,true)}`;
-  return `<div class="pub"><section class="pub-hero"><div class="eyebrow">Bhakti Marga Polska</div><h1 class="pub-h">Wydarzenia, <em>na które</em><br>serdecznie zapraszamy</h1><p class="pub-lead">Spotkania, warsztaty, odosobnienia i wyjazdy — w całej Polsce i online.</p></section>
+  return `<div class="pub"><section class="pub-hero"><div class="hero-mark"><img class="hero-logo" src="bm-logo-pionowe.png" alt="Bhakti Marga — Just Love"><div class="hero-pl"><span>Polska</span></div></div><h1 class="pub-h">Wydarzenia, <em>na które</em><br>serdecznie zapraszamy</h1><p class="pub-lead">Spotkania, warsztaty, odosobnienia i wyjazdy — w całej Polsce i online.</p></section>
   <div class="pub-bar"><div class="seg"><button class="${p.view==='list'?'on':''}" data-a="pview" data-v="list">${ic('list',14)} Lista</button><button class="${p.view==='month'?'on':''}" data-a="pview" data-v="month">Miesiąc</button></div>
    <div class="chips">${[['all','Każda forma'],['stacjonarna','Stacjonarnie'],['online','Online'],['hybrydowa','Hybrydowo']].map(([k,l])=>`<button class="chip ${p.form===k?'on':''}" data-a="pform" data-v="${k}">${l}</button>`).join('')}</div>
    <div class="chips">${[['all','Wszystkie'],['Krajowe','Krajowe'],['Lokalne','Lokalne'],['SPN','Springen']].map(([k,l])=>`<button class="chip ${p.type===k?'on':''}" data-a="ptype" data-v="${k}">${l}</button>`).join('')}</div>
@@ -1190,6 +1219,7 @@ function approveEvent(e){const miss=missingPublic(e);
 function showPublic(id){S.mode='public';S.pub.openId=id;S.pub.view='list';render();window.scrollTo(0,0)}
 function after(){save();render()}
 const A={
+ pmreset(){if(!isAdmin(S.user))return;S.settings.pm=null;save();renderApp();toast('Przywrócono domyślne poziomy dostępu')},
  mode:v=>{if(v==='internal'&&!S.user){openLogin();return}S.mode=v;S.pub.openId=null;window.scrollTo(0,0);render()},
  nav:v=>{S.mode='internal';S.tab=v;window.scrollTo(0,0);render()},
  gotoWeek:()=>{S.tab='calendar';S.calView='week';S.cursor=new Date(TODAY);render()},
@@ -1279,6 +1309,7 @@ document.addEventListener('change',ev=>{const t=ev.target,c=t.dataset.ch;if(!c)r
   if(c==='user')return A.asuser(t.value);
   if(c==='fcoord'){S.f.coord=t.value;return renderApp()}
   if(c==='pcity'){S.pub.city=t.value;return renderApp()}
+  if(c==='pm'){if(!isAdmin(S.user))return;const[k,ci]=t.dataset.v.split(':');const m=JSON.parse(JSON.stringify(curPM()));m[k][+ci]=t.value;S.settings.pm=m;save();renderApp();return toast(`${ACCESS[k].n} · ${PCOLS[ci]}: ${PM_LBL[t.value]||t.value}`)}
   if(c==='regopen'){S.settings.regOpen=t.checked;save();return toast(t.checked?'Formularz zgłoszeń włączony':'Formularz zgłoszeń wyłączony')}
   if(c==='uacc'){const u=USERS[t.dataset.v];if(!u||!isAdmin(S.user))return;u.access=t.value;u.role=roleLabel(t.value,u.city);save();renderApp();return toast(`${esc(u.name)}: ${ACCESS[t.value].n}`)}
   if(c==='uadmin'){if(!setAdmin(t.dataset.v,t.checked))t.checked=!t.checked;return}
@@ -1317,8 +1348,9 @@ function fixEv(e){e.stages=e.stages||[];e.history=e.history||[];e.risks=e.risks|
 async function loadProfiles(){const{data,error}=await SB.from('profiles').select('*').order('created_at');if(error)throw error;
   const o={};SYNC.us={};data.forEach((r,i)=>{o[r.id]=fromProf(r,i);SYNC.us[r.id]=JSON.stringify(profRow(o[r.id]))});setUsers(o)}
 async function loadAll(){
-  const st=await SB.from('settings').select('reg_open').eq('id',1).maybeSingle();
-  S.settings={regOpen:st.data?st.data.reg_open!==false:true};SYNC.set=JSON.stringify(S.settings);
+  let st=await SB.from('settings').select('reg_open,pm').eq('id',1).maybeSingle();
+  if(st.error)st=await SB.from('settings').select('reg_open').eq('id',1).maybeSingle();
+  S.settings={regOpen:st.data?st.data.reg_open!==false:true,pm:(st.data&&st.data.pm)||null};SYNC.set=JSON.stringify(S.settings);
   SYNC.ev={};
   if(isMember()){await loadProfiles();
     const{data,error}=await SB.from('events').select('id,data');if(error)throw error;
@@ -1334,7 +1366,7 @@ async function pushChanges(){if(!SB||!isMember())return;if(pushing){clearTimeout
   for(const k of Object.keys(USERS)){const row=profRow(USERS[k]),j=JSON.stringify(row);if(SYNC.us[k]===j)continue;SYNC.us[k]=j;
     const{error}=await SB.from('profiles').update(row).eq('id',k);if(error){syncErr(error);return}}
   for(const k of Object.keys(SYNC.us))if(!(k in USERS)){delete SYNC.us[k];const{error}=await SB.from('profiles').delete().eq('id',k);if(error){syncErr(error);return}}
-  const sj=JSON.stringify(S.settings);if(sj!==SYNC.set){SYNC.set=sj;const{error}=await SB.from('settings').update({reg_open:S.settings.regOpen}).eq('id',1);if(error){syncErr(error);return}}
+  const sj=JSON.stringify(S.settings);if(sj!==SYNC.set){SYNC.set=sj;const{error}=await SB.from('settings').update({reg_open:S.settings.regOpen,pm:S.settings.pm||null}).eq('id',1);if(error){syncErr(error);return}}
  }finally{pushing=false}}
 function subscribe(){if(CH)SB.removeChannel(CH);
   CH=SB.channel('bmpl').on('postgres_changes',{event:'*',schema:'public',table:'events'},p=>{
@@ -1411,7 +1443,7 @@ A.forgot=async()=>{const em=(($('#loginform [name=email]')||{}).value||'').trim(
 document.addEventListener('submit',ev=>{if(ev.target.id==='meform'){ev.preventDefault();doMe(ev.target)}});
 /* ======================= bramka testowa i start ======================= */
 async function hashPw(p){const m='bmpl|'+p;const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(m));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function gateBox(title,body){const g=$('#gate');g.innerHTML=`<div class="gbox"><img class="gate-logo" src="bm-logo-poziome.png" alt="Bhakti Marga — Just Love"><div class="gate-sub">Kalendarz wydarzeń</div><h2>${title}</h2>${body}</div>`;g.hidden=false}
+function gateBox(title,body){const g=$('#gate');g.innerHTML=`<div class="gbox"><div class="gate-lockup"><img class="gate-logo" src="bm-logo-poziome.png" alt="Bhakti Marga — Just Love"><span class="bm-pl">Polska</span></div><div class="gate-sub">Kalendarz wydarzeń</div><h2>${title}</h2>${body}</div>`;g.hidden=false}
 function showGate(){gateBox('Wejście do kalendarza',`<p>Wersja testowa. Wpisz hasło dostępu.</p><form id="gateform" autocomplete="off"><label for="gpw">Hasło</label><input class="in" id="gpw" type="password" required><div class="gerr" id="gerr" role="alert"></div><button class="btn btn-dark" type="submit">Wejdź ${ic('arrowR',15)}</button></form>`);
   setTimeout(()=>{const i=$('#gpw');if(i)i.focus()},30);
   $('#gateform').onsubmit=async ev=>{ev.preventDefault();ev.stopImmediatePropagation();
