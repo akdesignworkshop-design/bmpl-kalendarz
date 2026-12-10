@@ -486,6 +486,15 @@ body.public .cell.sel{background:#FBF3E8}
 .pm-sel{appearance:none;-webkit-appearance:none;border:1px dashed transparent;border-radius:7px;padding:3px 8px;font:inherit;font-size:11.5px;font-weight:650;cursor:pointer;text-align:center;text-align-last:center;max-width:120px}
 .pm-sel:hover,.pm-sel:focus{border-color:#9AA3B5;outline:none;background-color:#fff}
 .pm-sel.pm-y{color:#1E8A4C;background:#EAF5EE}.pm-sel.pm-n{color:#9A9EA6;background:transparent}.pm-sel.pm-t{color:var(--ink2);background:#F1F1EC}
+.accm{position:relative;display:inline-block}
+.accm>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;max-width:320px;line-height:32px}.accm .accl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.accm>summary svg{flex:none}
+.accm>summary::-webkit-details-marker{display:none}
+.accm[open]>summary{border-color:var(--ink2)}
+.accpop{position:fixed;z-index:60;width:290px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.14);padding:6px}
+.accopt{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;cursor:pointer}
+.accopt:hover{background:#F5F5F1}.accopt input{margin-top:3px}
+.accopt b{display:block;font-size:12.5px}.accopt small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.accpop .muted{font-size:11px;padding:6px 8px 4px;margin:0}
 .pm-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 .admins{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .adm-chip{display:inline-flex;align-items:center;gap:9px;background:#F3F8F6;border:1px solid #DCEBE5;border-radius:12px;padding:6px 6px 6px 8px}
@@ -702,7 +711,12 @@ const PM_DEF={board:['y','n','y','r','r','y','n'],planner:['y','y','n','r','r','
 const PM_OPT=[['y','przypisane'],['y','własne','n'],['y','konsultacje','budżet','n'],['y','r','n'],['y','lokalna','r','n'],['y','n'],null];
 const PM_LBL={y:'✓ tak',n:'– brak',r:'podgląd'};
 const curPM=()=>{const m=S.settings&&S.settings.pm,o={};for(const k in PM_DEF)o[k]=(m&&Array.isArray(m[k])&&m[k].length===PM_DEF[k].length)?m[k]:PM_DEF[k];return o};
-const pmv=(k,c)=>{const a=acc(k);return a&&curPM()[a]?curPM()[a][c]:'n'};
+const accs=k=>{const u=USERS[k];if(!u)return[];return[...new Set([u.access,...(u.extra||[])])].filter(a=>ACCESS[a])};
+const hasAcc=(k,a)=>accs(k).includes(a);
+const PMRANK=v=>v==='y'?4:v==='n'?0:v==='r'?2:3;
+/* kilka poziomów: dla każdej kolumny bierzemy najszersze uprawnienie spośród poziomów osoby */
+const pmv=(k,c)=>{const m=curPM();let best='n';for(const a of accs(k)){const v=m[a]?m[a][c]:'n';if(PMRANK(v)>PMRANK(best))best=v}return best};
+const accNames=u=>[u.access,...(u.extra||[])].filter((a,i,arr)=>ACCESS[a]&&arr.indexOf(a)===i).map(a=>ACCESS[a].n).join(' + ');
 const PAL=['#0369A1','#4D7C0F','#9D174D','#B45309','#1D4ED8','#047857','#6D28D9','#A16207','#BE123C'];
 const accOpts=sel=>Object.entries(ACCESS).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v.n}</option>`).join('');
 const roleLabel=(a,city)=>ACCESS[a].n+(city?' · '+city:'');
@@ -791,7 +805,7 @@ const RAW=[
 ];
 
 const ROLEOF={jan:'consult',ewa:'finance',piotr:'board',tomasz:'local',marta:'comms'};
-function roleOwner(o,ev){const a=ROLEOF[o];const list=Object.entries(USERS||{}).filter(([k,u])=>u.status==='active'&&u.access===a);
+function roleOwner(o,ev){const a=ROLEOF[o];const list=Object.entries(USERS||{}).filter(([k,u])=>u.status==='active'&&(u.access===a||(u.extra||[]).includes(a)));
   const hit=list.find(([k,u])=>ev.city&&u.city===ev.city)||list[0];if(hit)return hit[0];
   if(a==='board'){const ad=Object.entries(USERS||{}).find(([k,u])=>u.status==='active'&&u.admin);if(ad)return ad[0]}
   return ev.coord}
@@ -1049,6 +1063,8 @@ function vReports(){const ev=S.events;const done=ev.filter(e=>e.status===5);
   <section class="card"><div class="stitle">Postęp przygotowań</div>${act.map(e=>{const p=prog(e);return `<div class="prow" data-a="open" data-v="${e.id}"><span class="nm">${esc(e.name)}</span><div class="bar" style="--sc:${st(e).c}"><b style="width:${p}%"></b></div><b style="font-size:12.5px;text-align:right">${p}%</b></div>`}).join('')}</section></div>`}
 
 /* ======================= settings ======================= */
+function accMulti(k,u){const on=[u.access,...(u.extra||[])];
+  return `<details class="accm" data-k="${k}" ${S.openAcc===k?'open':''}><summary class="sel"><span class="accl">${esc(accNames(u))}</span>${ic('chevD',14)}</summary><div class="accpop">${Object.entries(ACCESS).map(([a,x])=>`<label class="accopt"><input type="checkbox" data-ch="uaccm" data-v="${k}:${a}" ${on.includes(a)?'checked':''}><span><b>${x.n}</b><small>${x.d}</small></span></label>`).join('')}<p class="muted">Uprawnienia sumują się. Pierwszy zaznaczony poziom jest główny.</p></div></details>`}
 function pmSel(k,c,v){const o=PM_OPT[c].includes(v)?PM_OPT[c]:[v,...PM_OPT[c]];return `<select class="pm-sel pm-${v==='y'?'y':v==='n'?'n':'t'}" data-ch="pm" data-v="${k}:${c}" title="${ACCESS[k].n} · ${PCOLS[c]}">${o.map(x=>`<option value="${x}" ${x===v?'selected':''}>${PM_LBL[x]||x}</option>`).join('')}</select>`}
 function pmCell(v){return v==='y'?`<span class="pm-y">${ic('check',14,2.6)}</span>`:v==='n'?'<span class="pm-n">–</span>':v==='r'?'<span class="pm-t">podgląd</span>':`<span class="pm-t">${v}</span>`}
 function vSettings(){const adm=isAdmin(S.user),own=isOwner(S.user),pend=pendingUsers(),team=Object.entries(USERS).filter(([k,u])=>u.status!=='pending');
@@ -1066,7 +1082,7 @@ function vSettings(){const adm=isAdmin(S.user),own=isOwner(S.user),pend=pendingU
   <section class="card set-sec"><div class="stitle">Zespół · ${team.length} ${team.length<5?'osoby':'osób'} <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:600">Administratorzy: ${admins.map(([k,u])=>first(k)).join(', ')||'—'}</span></div>
    <div class="tblwrap"><table class="tbl team"><thead><tr><th>Osoba</th><th>Poziom dostępu</th><th class="c">Administrator</th><th>Status</th><th></th></tr></thead><tbody>
    ${team.map(([k,u])=>`<tr class="${u.status==='blocked'?'blk':''}"><td><div class="who">${av(k,30)}<div><b>${esc(u.name)}</b>${k===S.user?' <span class="itag">Ty</span>':''}<div class="meta">${esc(u.email||'')}${u.city?' · '+esc(u.city):''}</div></div></div></td>
-    <td>${adm?`<select class="sel" data-ch="uacc" data-v="${k}" aria-label="Poziom dostępu">${accOpts(u.access)}</select>`:esc(ACCESS[u.access].n)}</td>
+    <td>${adm?accMulti(k,u):esc(accNames(u))}</td>
     <td class="c">${own&&!u.owner&&!u.prot?`<label class="sw" title="Administrator"><input type="checkbox" data-ch="uadmin" data-v="${k}" ${u.admin?'checked':''} ${u.status==='blocked'?'disabled':''}><span></span></label>`:(u.admin?pmCell('y'):pmCell('n'))}</td>
     <td>${u.status==='blocked'?'<span class="pill" style="background:#FBE6E6;color:#B42318"><i></i>Zablokowany</span>':'<span class="pill" style="background:#E3F4EA;color:#1E8A4C"><i></i>Aktywny</span>'}</td>
     <td class="num">${adm&&k!==S.user&&!u.prot&&!(u.owner&&!own)?`<button class="txtbtn" data-a="ublock" data-v="${k}">${u.status==='blocked'?'Odblokuj':'Zablokuj'}</button>${u.status==='blocked'&&!u.owner&&(!u.admin||own)?`<button class="txtbtn danger" data-a="udelask" data-v="${k}">Usuń konto</button>`:''}`:''}</td></tr>`).join('')}
@@ -1098,7 +1114,7 @@ function nextStep(e){
   const miss=missingPublic(e),coordOk=k=>canEditEv(k,e),cn=USERS[e.coord].name;
   switch(e.status){
    case 0:return{label:'Wyślij do zatwierdzenia',ok:coordOk,need:`${cn} (koordynator), planista lub administrator`,sw:e.coord,block:miss.length?`Uzupełnij: ${miss.join(', ')}`:'',fix:'info',hint:'Board otrzyma wniosek do akceptacji.'};
-   case 1:{const fx=all(e).filter(t=>t.decision==='fix');return{label:'Zatwierdź do realizacji',ok:canApprove,need:'board lub administrator',sw:firstWith(k=>acc(k)==='board'),block:miss.length?`Uzupełnij: ${miss.join(', ')}`:fx.length?'Konsultacja wymaga poprawek':'',fix:miss.length?'info':'approvals',hint:'Po zatwierdzeniu wydarzenie automatycznie pojawi się publicznie.',alt:{label:'Do poprawek',a:'reject'}}}
+   case 1:{const fx=all(e).filter(t=>t.decision==='fix');return{label:'Zatwierdź do realizacji',ok:canApprove,need:'board lub administrator',sw:firstWith(k=>!isAdmin(k)&&pmv(k,2)==='y'),block:miss.length?`Uzupełnij: ${miss.join(', ')}`:fx.length?'Konsultacja wymaga poprawek':'',fix:miss.length?'info':'approvals',hint:'Po zatwierdzeniu wydarzenie automatycznie pojawi się publicznie.',alt:{label:'Do poprawek',a:'reject'}}}
    case 2:return{label:'Rozpocznij przygotowania',ok:coordOk,need:`${cn} (koordynator)`,sw:e.coord,hint:'Wydarzenie jest już widoczne publicznie.'};
    case 3:{const t=all(e).filter(t=>(t.key==='telegram'||t.key==='social')&&!t.done);return{label:'Oznacz jako opublikowane',ok:k=>coordOk(k)||canComms(k,e),need:'koordynator lub komunikacja',sw:e.coord,block:t.length?`Najpierw: ${t.map(x=>x.title.split(' — ')[0]).join(', ')}`:'',fix:'comms',hint:'Telegram i social media potwierdzone.'}}
    case 4:return{label:'Zamknij jako zrealizowane',ok:coordOk,need:`${cn} (koordynator)`,sw:e.coord,block:endD(e)>=TODAY?`Wydarzenie odbędzie się ${fShort(d(e.start))}`:'',hint:'Podsumowanie i rozliczenie.'};
@@ -1342,12 +1358,19 @@ function setField(k,val){const e=cur();if(!e)return;if(String(e[k]??'')===String
 /* ======================= events ======================= */
 document.addEventListener('click',ev=>{const lk=ev.target.closest('a[href]');if(lk&&!lk.dataset.a)return;const t=ev.target.closest('[data-a]');if(!t||t.disabled)return;if(t.tagName==='FORM')return;
   const a=A[t.dataset.a];if(a){ev.preventDefault();a(t.dataset.v,t,ev)}});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details.accm'))return;if(!d.open){if(window.accT){clearTimeout(window.accT);window.accT=null;save()}return}const r=d.querySelector('summary').getBoundingClientRect(),p=d.querySelector('.accpop');p.style.left=Math.max(8,Math.min(r.left,innerWidth-298))+'px';p.style.top=(r.bottom+6+p.offsetHeight>innerHeight?Math.max(8,r.top-6-p.offsetHeight):r.bottom+6)+'px'},true);
+document.addEventListener('click',ev=>{document.querySelectorAll('details.accm[open]').forEach(d=>{if(!d.contains(ev.target)){d.open=false;if(S.openAcc===d.dataset.k)S.openAcc=null}})});
 document.addEventListener('change',ev=>{const t=ev.target,c=t.dataset.ch;if(!c)return;
   if(c==='user')return A.asuser(t.value);
   if(c==='fcoord'){S.f.coord=t.value;return renderApp()}
   if(c==='pcity'){S.pub.city=t.value;return renderApp()}
   if(c==='pm'){if(!isAdmin(S.user))return;const[k,ci]=t.dataset.v.split(':');const m=JSON.parse(JSON.stringify(curPM()));m[k][+ci]=t.value;S.settings.pm=m;save();renderApp();return toast(`${ACCESS[k].n} · ${PCOLS[ci]}: ${PM_LBL[t.value]||t.value}`)}
   if(c==='regopen'){S.settings.regOpen=t.checked;save();return toast(t.checked?'Formularz zgłoszeń włączony':'Formularz zgłoszeń wyłączony')}
+  if(c==='uaccm'){const[k,a]=t.dataset.v.split(':'),u=USERS[k];if(!u||!isAdmin(S.user))return;
+    const cur=new Set([u.access,...(u.extra||[])]);t.checked?cur.add(a):cur.delete(a);
+    if(!cur.size){t.checked=true;return toast('Osoba musi mieć co najmniej jeden poziom dostępu')}
+    const ord=Object.keys(ACCESS).filter(x=>cur.has(x)),prim=cur.has(u.access)?u.access:ord[0];
+    u.access=prim;u.extra=ord.filter(x=>x!==prim);u.role=roleLabel(prim,u.city);S.openAcc=k;clearTimeout(window.accT);window.accT=setTimeout(save,5000);renderApp();return toast(`${esc(u.name)}: ${esc(accNames(u))}`)}
   if(c==='uacc'){const u=USERS[t.dataset.v];if(!u||!isAdmin(S.user))return;u.access=t.value;u.role=roleLabel(t.value,u.city);save();renderApp();return toast(`${esc(u.name)}: ${ACCESS[t.value].n}`)}
   if(c==='uadmin'){if(!setAdmin(t.dataset.v,t.checked))t.checked=!t.checked;return}
   if(c==='addadmin'){if(t.value)setAdmin(t.value,true);return}
@@ -1375,10 +1398,10 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
 /* ======================= baza danych (Supabase) ======================= */
 let SB=null,ME=null,CH=null,syncT=null;const SYNC={ev:{},us:{},set:null};
 const isMember=()=>!!S.user;
-function profRow(u){return{name:u.name||'',email:u.email||'',phone:u.phone||'',city:u.city||'',msg:u.msg||'',req:u.req||null,access:u.access||'collab',admin:!!u.admin,status:u.status||'pending',role:u.role||'',color:u.c||null,
+function profRow(u){return{name:u.name||'',email:u.email||'',phone:u.phone||'',city:u.city||'',msg:u.msg||'',req:u.req||null,access:u.access||'collab',extra_access:(u.extra||[]).filter(a=>ACCESS[a]&&a!==u.access),admin:!!u.admin,status:u.status||'pending',role:u.role||'',color:u.c||null,
   granted_by:u.grantedBy||null,granted_at:u.grantedAt||null,approved_by:u.approvedBy||null,approved_at:u.approvedAt||null}}
 function fromProf(r,i){const c=r.created_at?new Date(r.created_at):null;
-  return{prot:!!r.protected,owner:!!r.owner,name:r.name,email:r.email,phone:r.phone||'',city:r.city||'',msg:r.msg||'',req:r.req,access:ACCESS[r.access]?r.access:'collab',admin:!!r.admin,status:r.status,
+  return{prot:!!r.protected,owner:!!r.owner,name:r.name,email:r.email,phone:r.phone||'',city:r.city||'',msg:r.msg||'',req:r.req,access:ACCESS[r.access]?r.access:'collab',extra:(r.extra_access||[]).filter(a=>ACCESS[a]&&a!==r.access),admin:!!r.admin,status:r.status,
   role:r.role||roleLabel(ACCESS[r.access]?r.access:'collab',r.city),c:r.color||PAL[i%PAL.length],grantedBy:r.granted_by||undefined,grantedAt:r.granted_at||undefined,approvedBy:r.approved_by||undefined,approvedAt:r.approved_at||undefined,
   at:c?`${fNum(c)}.${c.getFullYear()}`:''}}
 function fixEv(e){e.stages=e.stages||[];e.history=e.history||[];e.risks=e.risks||[];e.budget=e.budget||{planned:0,approved:0,spent:0};return e}
