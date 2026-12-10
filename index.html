@@ -78,7 +78,11 @@ body.public .mode{background:#F0E9DC}
 .stitle .link{text-transform:none;letter-spacing:0}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 9px 3px 8px;border-radius:999px;white-space:nowrap;line-height:1.4}
 .pill i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
-.av{border-radius:50%;display:inline-grid;place-items:center;font-size:9.5px;font-weight:800;color:#fff;flex:none;letter-spacing:.02em}
+.av{border-radius:50%;display:inline-grid;place-items:center;font-size:9.5px;font-weight:800;color:#fff;flex:none;letter-spacing:.02em;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.me-photo{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
+.me-photo .btns{display:flex;gap:8px;flex-wrap:wrap}
+.me-photo input[type=file]{display:none}
 .empty{padding:22px;text-align:center;color:var(--muted);font-size:13px;background:#FAFAF7;border:1px dashed var(--line);border-radius:12px}
 .muted{color:var(--muted)}
 
@@ -722,7 +726,7 @@ const accOpts=sel=>Object.entries(ACCESS).map(([k,v])=>`<option value="${k}" ${k
 const roleLabel=(a,city)=>ACCESS[a].n+(city?' · '+city:'');
 
 const ini=k=>USERS[k].name.split(' ').map(w=>w[0]).join('');
-const av=(k,s=22)=>`<span class="av" style="background:${USERS[k].c};width:${s}px;height:${s}px;font-size:${Math.max(8.5,s*.38)}px" title="${esc(USERS[k].name)}">${ini(k)}</span>`;
+const av=(k,s=22)=>`<span class="av" style="background:${USERS[k].c};width:${s}px;height:${s}px;font-size:${Math.max(8.5,s*.38)}px" title="${esc(USERS[k].name)}">${USERS[k].photo&&/^data:image\/(jpeg|png|webp);base64,/.test(USERS[k].photo)?`<img src="${USERS[k].photo}" alt="">`:ini(k)}</span>`;
 const first=k=>USERS[k].name.split(' ')[0];
 
 const STATUSES=[
@@ -1398,10 +1402,10 @@ document.addEventListener('submit',ev=>{ev.preventDefault();const f=ev.target;
 /* ======================= baza danych (Supabase) ======================= */
 let SB=null,ME=null,CH=null,syncT=null;const SYNC={ev:{},us:{},set:null};
 const isMember=()=>!!S.user;
-function profRow(u){return{name:u.name||'',email:u.email||'',phone:u.phone||'',city:u.city||'',msg:u.msg||'',req:u.req||null,access:u.access||'collab',extra_access:(u.extra||[]).filter(a=>ACCESS[a]&&a!==u.access),admin:!!u.admin,status:u.status||'pending',role:u.role||'',color:u.c||null,
+function profRow(u){return{name:u.name||'',email:u.email||'',phone:u.phone||'',city:u.city||'',msg:u.msg||'',req:u.req||null,avatar:u.photo||null,access:u.access||'collab',extra_access:(u.extra||[]).filter(a=>ACCESS[a]&&a!==u.access),admin:!!u.admin,status:u.status||'pending',role:u.role||'',color:u.c||null,
   granted_by:u.grantedBy||null,granted_at:u.grantedAt||null,approved_by:u.approvedBy||null,approved_at:u.approvedAt||null}}
 function fromProf(r,i){const c=r.created_at?new Date(r.created_at):null;
-  return{prot:!!r.protected,owner:!!r.owner,name:r.name,email:r.email,phone:r.phone||'',city:r.city||'',msg:r.msg||'',req:r.req,access:ACCESS[r.access]?r.access:'collab',extra:(r.extra_access||[]).filter(a=>ACCESS[a]&&a!==r.access),admin:!!r.admin,status:r.status,
+  return{photo:r.avatar||'',prot:!!r.protected,owner:!!r.owner,name:r.name,email:r.email,phone:r.phone||'',city:r.city||'',msg:r.msg||'',req:r.req,access:ACCESS[r.access]?r.access:'collab',extra:(r.extra_access||[]).filter(a=>ACCESS[a]&&a!==r.access),admin:!!r.admin,status:r.status,
   role:r.role||roleLabel(ACCESS[r.access]?r.access:'collab',r.city),c:r.color||PAL[i%PAL.length],grantedBy:r.granted_by||undefined,grantedAt:r.granted_at||undefined,approvedBy:r.approved_by||undefined,approvedAt:r.approved_at||undefined,
   at:c?`${fNum(c)}.${c.getFullYear()}`:''}}
 function fixEv(e){e.stages=e.stages||[];e.history=e.history||[];e.risks=e.risks||[];e.budget=e.budget||{planned:0,approved:0,spent:0};return e}
@@ -1487,8 +1491,9 @@ A.asuser=()=>{};
 
 
 /* ======================= moje dane, hasło ======================= */
-function openMe(force){const u=USERS[S.user];if(!u)return;
+function openMe(force){const u=USERS[S.user];if(!u)return;S.mePhoto=undefined;
   $('#modalRoot').innerHTML=`${force?'<div class="modal-scrim"></div>':'<div class="modal-scrim" data-a="mclose"></div>'}<form class="modal" id="meform"><h3>${force?'Witaj! Uzupełnij swoje dane':'Moje dane'}</h3><p class="sub">${force?'Ustaw hasło, którym będziesz się logować, i wpisz swoje dane.':esc(u.email)}</p>
+  <div class="me-photo"><span id="mePrev">${av(S.user,64)}</span><div><div class="btns"><label class="btn btn-ghost sm">${ic('userPlus',14)}${u.photo?'Zmień zdjęcie':'Dodaj zdjęcie'}<input type="file" accept="image/*" id="mePhoto"></label>${u.photo?'<button type="button" class="btn btn-ghost sm" data-a="mephotodel">Usuń</button>':''}</div><div class="muted" style="font-size:11.5px;margin-top:5px">Zdjęcie profilowe widoczne w kółku przy Twoim imieniu</div></div></div>
   <div class="field"><label>Imię duchowe</label><input class="in" name="name" required value="${esc(u.name===u.email?'':u.name)}" autocomplete="name"></div>
   <div class="fgrid"><div class="field"><label>Telefon <span class="muted">(opcjonalnie)</span></label><input class="in" type="tel" name="phone" value="${esc(u.phone||'')}"></div><div class="field"><label>Miejscowość / ośrodek</label><input class="in" name="city" value="${esc(u.city||'')}"></div></div>
   <div class="field"><label>${force?'Hasło':'Nowe hasło'} <span class="muted">(${force?'min. 8 znaków':'zostaw puste, by nie zmieniać'})</span></label><input class="in" type="password" name="password" ${force?'required':''} minlength="8" autocomplete="new-password"></div>
@@ -1496,10 +1501,15 @@ function openMe(force){const u=USERS[S.user];if(!u)return;
   setTimeout(()=>{const i=$('#meform [name=name]');if(i)i.focus()},30)}
 async function doMe(f){const fd=new FormData(f),u=USERS[S.user];const pw=fd.get('password');busy(f,true);
   if(pw){const{error}=await SB.auth.updateUser({password:pw});if(error){busy(f,false);toast(`${ic('alert',13)} ${esc(error.message)}`);return}}
-  u.name=(fd.get('name')||'').trim()||u.name;u.phone=(fd.get('phone')||'').trim();u.city=(fd.get('city')||'').trim();
+  u.name=(fd.get('name')||'').trim()||u.name;u.phone=(fd.get('phone')||'').trim();u.city=(fd.get('city')||'').trim();if(S.mePhoto!==undefined){u.photo=S.mePhoto;S.mePhoto=undefined}
   if(!u.admin||u.owner)u.role=u.owner?'Główny administrator':u.role;
   busy(f,false);closeModal();save();render();toast(`${ic('check',14,2.6)} Zapisano${pw?' · hasło ustawione':''}`)}
 A.me=()=>openMe(false);
+A.mephotodel=(v,t)=>{S.mePhoto='';const u=USERS[S.user];$('#mePrev').innerHTML=`<span class="av" style="background:${u.c};width:64px;height:64px;font-size:24px">${ini(S.user)}</span>`;t.remove()};
+/* zdjęcie profilowe: przycięcie do kwadratu i zmniejszenie do 192 px (JPEG ~15 kB) */
+function photoToData(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const z=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=192;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,192,192);g.drawImage(img,(img.width-z)/2,(img.height-z)/2,z,z,0,0,192,192);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Nie udało się odczytać zdjęcia'))};img.src=url})}
+document.addEventListener('change',async ev=>{if(ev.target.id!=='mePhoto'||!ev.target.files[0])return;try{const d=await photoToData(ev.target.files[0]);S.mePhoto=d;$('#mePrev').innerHTML=`<span class="av" style="width:64px;height:64px"><img src="${d}" alt=""></span>`}catch(e){toast(`${ic('alert',13)} ${esc(e.message)}`)}});
 A.forgot=async()=>{const em=(($('#loginform [name=email]')||{}).value||'').trim();if(!em){$('#lerr').textContent='Wpisz najpierw swój e-mail';return}
   const{error}=await SB.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
   $('#lerr').textContent='';toast(error?`${ic('alert',13)} ${esc(error.message)}`:'Jeśli konto istnieje, wysłaliśmy link do ustawienia nowego hasła')};
